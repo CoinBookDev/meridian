@@ -2,11 +2,19 @@
 /* =========================================
    MERIDIAN
    MEDIA DETAIL ENGINE
+   Supports:
+   - Existing Meridian media: ?id=123
+   - External media: ?provider=omdb&external_id=tt1234567
 ========================================= */
 
 document.addEventListener("DOMContentLoaded", () => {
 
     const db = window.meridianSupabase;
+    const params = new URLSearchParams(window.location.search);
+
+    const mediaId = params.get("id");
+    const provider = params.get("provider");
+    const externalId = params.get("external_id");
 
     const elements = {
         loading: document.getElementById("mediaLoading"),
@@ -45,15 +53,23 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
 
-    const mediaId = new URLSearchParams(
-        window.location.search
-    ).get("id");
+    const SEARCH_FUNCTIONS = {
+        omdb: "meridian-search-omdb",
+        tvmaze: "meridian-search-tvmaze",
+        rawg: "meridian-search-rawg"
+    };
 
 
     let currentMedia = null;
     let currentUser = null;
     let libraryEntry = null;
+    let currentMediaId = mediaId ? Number(mediaId) : null;
+    let externalMedia = false;
 
+
+    /* =====================================
+       UTILITIES
+    ===================================== */
 
     function escapeHTML(value = "") {
 
@@ -109,7 +125,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (!value) return null;
 
-        const date = new Date(value + "T00:00:00");
+        const date = new Date(value);
 
         if (Number.isNaN(date.getTime())) {
             return value;
@@ -124,9 +140,11 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
 
-    function addMetadata(label, value) {
+    function addMetadata(value) {
 
-        if (!value) return "";
+        if (value === null || value === undefined || value === "") {
+            return "";
+        }
 
         return `
             <span class="metadata-item">
@@ -136,6 +154,304 @@ document.addEventListener("DOMContentLoaded", () => {
 
     }
 
+
+    function normalizeDate(value) {
+
+        if (!value || value === "N/A") return null;
+
+        const date = String(value).trim();
+
+        if (/^\d{4}$/.test(date)) {
+            return `${date}-01-01`;
+        }
+
+        if (/^\d{4}-\d{2}$/.test(date)) {
+            return `${date}-01`;
+        }
+
+        return /^\d{4}-\d{2}-\d{2}$/.test(date)
+            ? date
+            : null;
+
+    }
+
+
+    function parseRuntime(value) {
+
+        if (!value) return null;
+
+        const match = String(value).match(/\d+/);
+
+        return match ? Number(match[0]) : null;
+
+    }
+
+
+    function normalizeGenres(genres) {
+
+        if (!Array.isArray(genres)) return [];
+
+        return genres.map(genre => {
+
+            if (typeof genre === "string") {
+                return genre;
+            }
+
+            return genre.name || "";
+
+        }).filter(Boolean);
+
+    }
+
+
+    /* =====================================
+       EXTERNAL PROVIDER SEARCH
+    ===================================== */
+
+    async function fetchExternalMedia() {
+
+        if (!SEARCH_FUNCTIONS[provider]) {
+            throw new Error("Unsupported media provider.");
+        }
+
+        if (!externalId) {
+            throw new Error("The external media ID is missing.");
+        }
+
+        let query = externalId;
+
+        // OMDb searches by title, not IMDb ID.
+        // The discovery page supplies the ID, so use its title
+        // from the matching featured entry when available.
+        if (provider === "omdb") {
+
+            const featuredTitles = {
+                "tt1375666": "Inception",
+                "tt0816692": "Interstellar",
+                "tt0468569": "The Dark Knight",
+                "tt4154796": "Avengers Endgame",
+                "tt0133093": "The Matrix",
+                "tt15239678": "Dune Part Two",
+                "tt15398776": "Oppenheimer",
+                "tt10872600": "Spider-Man No Way Home"
+            };
+
+            query = featuredTitles[externalId] || externalId;
+
+        }
+
+
+        const { data, error } = await db.functions.invoke(
+            SEARCH_FUNCTIONS[provider],
+            {
+                body: {
+                    query,
+                    type: "movie"
+                }
+            }
+        );
+
+        if (error) throw error;
+
+
+        let result = null;
+
+
+        if (provider === "omdb") {
+
+            const items = data?.Search || [];
+
+            result = items.find(item =>
+                item.imdbID === externalId
+            );
+
+            if (!result && items.length === 1) {
+                result = items[0];
+            }
+
+            if (!result) {
+                throw new Error(
+                    "This film could not be found through OMDb."
+                );
+            }
+
+            return normalizeOMDb(result);
+
+        }
+
+
+        if (provider === "tvmaze") {
+
+            const items = Array.isArray(data)
+                ? data
+                : data?.results || [];
+
+            result = items.find(item =>
+                String(item.provider_id ?? item.id) === externalId
+            );
+
+            if (!result && items.length === 1) {
+                result = items[0];
+            }
+
+            if (!result) {
+                throw new Error(
+                    "This series could not be found through TVmaze."
+                );
+            }
+
+            return normalizeTVmaze(result);
+
+        }
+
+
+        if (provider === "rawg") {
+
+            const items = Array.isArray(data)
+                ? data
+                : data?.results || [];
+
+            result = items.find(item =>
+                String(item.provider_id ?? item.id) === externalId
+            );
+
+            if (!result && items.length === 1) {
+                result = items[0];
+            }
+
+            if (!result) {
+                throw new Error(
+                    "This game could not be found through RAWG."
+                );
+            }
+
+            return normalizeRAWG(result);
+
+        }
+
+    }
+
+
+    function normalizeOMDb(item) {
+
+        return {
+            title: item.Title,
+            original_title: item.Title,
+            media_type: item.Type === "series" ? "series" : "film",
+            overview: null,
+            tagline: null,
+            release_date: normalizeDate(item.Year),
+            runtime_minutes: parseRuntime(item.Runtime),
+            original_language: null,
+            poster_url: item.Poster !== "N/A" ? item.Poster : null,
+            backdrop_url: null,
+            homepage_url: null,
+            age_rating: item.Rated !== "N/A" ? item.Rated : null,
+            production_status: null,
+            vote_average: item.imdbRating !== "N/A"
+                ? Number(item.imdbRating)
+                : null,
+            vote_count: item.imdbVotes !== "N/A"
+                ? Number(String(item.imdbVotes).replace(/,/g, ""))
+                : null,
+            developer: null,
+            publisher: null,
+            external_genres: normalizeGenres(
+                item.Genre?.split(",") || []
+            )
+        };
+
+    }
+
+
+    function normalizeTVmaze(item) {
+
+        return {
+            title: item.title || item.name,
+            original_title: item.title || item.name,
+            media_type: "series",
+            overview: item.overview || item.summary || null,
+            tagline: null,
+            release_date: normalizeDate(
+                item.release_date || item.premiered
+            ),
+            runtime_minutes: parseRuntime(item.runtime_minutes || item.runtime),
+            original_language: item.original_language || item.language || null,
+            poster_url: item.poster_url || item.image?.original || item.image?.medium || null,
+            backdrop_url: null,
+            homepage_url: item.homepage_url || item.officialSite || null,
+            age_rating: item.age_rating || item.rating?.average || null,
+            production_status: item.status || null,
+            vote_average: item.rating?.average ?? null,
+            vote_count: null,
+            developer: null,
+            publisher: null,
+            external_genres: normalizeGenres(item.genres || [])
+        };
+
+    }
+
+
+    function normalizeRAWG(item) {
+
+        return {
+            title: item.title || item.name,
+            original_title: item.title || item.name,
+            media_type: "game",
+            overview: item.overview || item.description_raw || null,
+            tagline: null,
+            release_date: normalizeDate(
+                item.release_date || item.released
+            ),
+            runtime_minutes: null,
+            original_language: null,
+            poster_url: item.poster_url || item.background_image || null,
+            backdrop_url: item.background_image || null,
+            homepage_url: item.website || null,
+            age_rating: null,
+            production_status: null,
+            vote_average: item.rating ?? null,
+            vote_count: item.rating_count ?? null,
+            developer: Array.isArray(item.developers)
+                ? item.developers.map(person => person.name).join(", ")
+                : item.developers || null,
+            publisher: Array.isArray(item.publishers)
+                ? item.publishers.map(person => person.name).join(", ")
+                : item.publishers || null,
+            external_genres: normalizeGenres(item.genres || []),
+            external_platforms: Array.isArray(item.platforms)
+                ? item.platforms.map(platform =>
+                    platform.platform?.name || platform.name
+                ).filter(Boolean)
+                : []
+        };
+
+    }
+
+
+    /* =====================================
+       CHECK WHETHER EXTERNAL TITLE EXISTS
+    ===================================== */
+
+    async function findImportedMedia() {
+
+        const { data, error } = await db
+            .from("media_external_ids")
+            .select("media_id")
+            .eq("provider", provider)
+            .eq("external_id", externalId)
+            .maybeSingle();
+
+        if (error) throw error;
+
+        return data?.media_id || null;
+
+    }
+
+
+    /* =====================================
+       RENDER MEDIA
+    ===================================== */
 
     function renderMedia(media) {
 
@@ -163,6 +479,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 >
             `;
 
+        } else {
+            elements.poster.innerHTML = "";
         }
 
 
@@ -171,30 +489,26 @@ document.addEventListener("DOMContentLoaded", () => {
             elements.hero.style.backgroundImage =
                 `url("${backdropURL.replace(/["\\]/g, "")}")`;
 
+        } else {
+            elements.hero.style.backgroundImage = "";
         }
 
 
         const metadata = [
             media.release_date
-                ? addMetadata("Release", formatDate(media.release_date))
+                ? addMetadata(formatDate(media.release_date))
                 : "",
 
             media.runtime_minutes
-                ? addMetadata(
-                    "Runtime",
-                    `${media.runtime_minutes} minutes`
-                )
+                ? addMetadata(`${media.runtime_minutes} minutes`)
                 : "",
 
             media.age_rating
-                ? addMetadata("Age rating", media.age_rating)
+                ? addMetadata(media.age_rating)
                 : "",
 
             media.original_language
-                ? addMetadata(
-                    "Language",
-                    media.original_language.toUpperCase()
-                )
+                ? addMetadata(media.original_language.toUpperCase())
                 : ""
         ].filter(Boolean);
 
@@ -223,10 +537,27 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
 
-        renderGenres(media.media_genres || []);
-        renderPlatforms(media.media_platforms || []);
-        renderPeople(media.media_people || []);
+        if (media.media_genres) {
+            renderGenres(media.media_genres);
+        } else {
+            renderGenres(
+                (media.external_genres || []).map(name => ({
+                    genres: { name }
+                }))
+            );
+        }
 
+        if (media.media_platforms) {
+            renderPlatforms(media.media_platforms);
+        } else {
+            renderPlatforms(
+                (media.external_platforms || []).map(name => ({
+                    platforms: { name }
+                }))
+            );
+        }
+
+        renderPeople(media.media_people || []);
         renderInformation(media);
 
     }
@@ -237,11 +568,6 @@ document.addEventListener("DOMContentLoaded", () => {
         const genres = relationships
             .map(item => item.genres?.name)
             .filter(Boolean);
-
-        if (!genres.length) {
-            elements.genres.innerHTML = "";
-            return;
-        }
 
         elements.genres.innerHTML = genres.map(genre => `
             <span class="genre-tag">
@@ -258,7 +584,10 @@ document.addEventListener("DOMContentLoaded", () => {
             .map(item => item.platforms?.name)
             .filter(Boolean);
 
-        if (!platforms.length) return;
+        if (!platforms.length) {
+            elements.platformSection.hidden = true;
+            return;
+        }
 
         elements.platformSection.hidden = false;
 
@@ -273,7 +602,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function renderPeople(people) {
 
-        if (!people.length) return;
+        if (!people.length) {
+            elements.peopleSection.hidden = true;
+            return;
+        }
 
         elements.peopleSection.hidden = false;
 
@@ -287,21 +619,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
             return `
                 <article class="person-card">
-
-                    <strong>
-                        ${escapeHTML(person.name)}
-                    </strong>
-
-                    <span>
-                        ${escapeHTML(role)}
-                    </span>
+                    <strong>${escapeHTML(person.name)}</strong>
+                    <span>${escapeHTML(role)}</span>
 
                     ${person.character_name ? `
-                        <span>
-                            as ${escapeHTML(person.character_name)}
-                        </span>
+                        <span>as ${escapeHTML(person.character_name)}</span>
                     ` : ""}
-
                 </article>
             `;
 
@@ -326,7 +649,11 @@ document.addEventListener("DOMContentLoaded", () => {
         ];
 
         elements.information.innerHTML = information
-            .filter(([label, value]) => value !== null && value !== undefined && value !== "")
+            .filter(([label, value]) =>
+                value !== null &&
+                value !== undefined &&
+                value !== ""
+            )
             .map(([label, value]) => `
                 <div class="information-item">
                     <span>${escapeHTML(label)}</span>
@@ -338,7 +665,11 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
 
-    async function loadMedia() {
+    /* =====================================
+       LOAD IMPORTED MEDIA
+    ===================================== */
+
+    async function loadMedia(id) {
 
         const { data, error } = await db
             .from("media")
@@ -380,7 +711,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     display_order
                 )
             `)
-            .eq("id", mediaId)
+            .eq("id", id)
             .maybeSingle();
 
         if (error) throw error;
@@ -392,11 +723,108 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         currentMedia = data;
+        currentMediaId = data.id;
 
         renderMedia(data);
 
     }
 
+
+    /* =====================================
+       ADD TO MERIDIAN
+    ===================================== */
+
+    function createImportButton() {
+
+        const button = document.createElement("button");
+
+        button.id = "addToMeridian";
+        button.className = "account-button";
+        button.type = "button";
+        button.textContent = "Add to Meridian";
+
+        button.style.marginBottom = "20px";
+
+        elements.libraryStatus.parentElement.insertBefore(
+            button,
+            elements.libraryStatus
+        );
+
+        button.addEventListener("click", importMedia);
+
+        return button;
+
+    }
+
+
+    async function importMedia() {
+
+        const button = document.getElementById("addToMeridian");
+
+        if (!currentUser) {
+            alert("Please sign in before adding media to Meridian.");
+            return;
+        }
+
+        button.disabled = true;
+        button.textContent = "Adding to Meridian...";
+
+        try {
+
+            const request = {
+                provider,
+                external_id: externalId
+            };
+
+            if (provider === "omdb") {
+                request.media_type =
+                    currentMedia.media_type === "series"
+                        ? "series"
+                        : "film";
+            }
+
+            const { data, error } = await db.functions.invoke(
+                "meridian-import-media",
+                {
+                    body: request
+                }
+            );
+
+            if (error) throw error;
+
+            if (!data?.media_id) {
+                throw new Error(
+                    data?.error || "The media could not be imported."
+                );
+            }
+
+            currentMediaId = Number(data.media_id);
+
+            // Switch to the normal Meridian URL.
+            window.location.replace(
+                `./?id=${encodeURIComponent(currentMediaId)}`
+            );
+
+        } catch (error) {
+
+            console.error("Media import failed:", error);
+
+            alert(
+                error.message ||
+                "Could not add this title to Meridian."
+            );
+
+            button.disabled = false;
+            button.textContent = "Add to Meridian";
+
+        }
+
+    }
+
+
+    /* =====================================
+       PERSONAL LIBRARY
+    ===================================== */
 
     async function loadPersonalLibrary() {
 
@@ -416,7 +844,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
         }
 
-
         elements.signInNotice.hidden = true;
         elements.personalControls.hidden = false;
 
@@ -425,7 +852,7 @@ document.addEventListener("DOMContentLoaded", () => {
             .from("user_media")
             .select("*")
             .eq("user_id", currentUser.id)
-            .eq("media_id", mediaId)
+            .eq("media_id", currentMediaId)
             .maybeSingle();
 
         if (error) throw error;
@@ -453,7 +880,6 @@ document.addEventListener("DOMContentLoaded", () => {
             elements.libraryStatus.classList.add("in-library");
 
             elements.save.textContent = "Save changes";
-
             elements.remove.hidden = false;
 
         } else {
@@ -462,7 +888,6 @@ document.addEventListener("DOMContentLoaded", () => {
             elements.libraryStatus.classList.remove("in-library");
 
             elements.save.textContent = "Add to my library";
-
             elements.remove.hidden = true;
 
         }
@@ -496,24 +921,16 @@ document.addEventListener("DOMContentLoaded", () => {
             );
         }
 
-
         const payload = {
             user_id: currentUser.id,
-            media_id: Number(mediaId),
-
+            media_id: currentMediaId,
             status: elements.status.value,
-
             personal_rating: rating,
-
             review: elements.review.value.trim() || null,
-
             started_at: elements.startedAt.value || null,
-
             completed_at: elements.completedAt.value || null,
-
             updated_at: new Date().toISOString()
         };
-
 
         const { data, error } = await db
             .from("user_media")
@@ -546,7 +963,7 @@ document.addEventListener("DOMContentLoaded", () => {
             .from("user_media")
             .delete()
             .eq("user_id", currentUser.id)
-            .eq("media_id", mediaId);
+            .eq("media_id", currentMediaId);
 
         if (error) throw error;
 
@@ -615,6 +1032,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
 
+    /* =====================================
+       INITIALIZATION
+    ===================================== */
+
     async function initialize() {
 
         if (!db) {
@@ -622,15 +1043,91 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        if (!mediaId || !/^\d+$/.test(mediaId)) {
-            showError("The media URL is missing a valid ID.");
-            return;
-        }
-
         try {
 
-            await loadMedia();
-            await loadPersonalLibrary();
+            // CASE 1: Existing internal Meridian ID.
+
+            if (mediaId) {
+
+                if (!/^\d+$/.test(mediaId)) {
+                    throw new Error("The media ID is invalid.");
+                }
+
+                await loadMedia(Number(mediaId));
+
+                externalMedia = false;
+
+            }
+
+            // CASE 2: External provider URL.
+
+            else if (provider && externalId) {
+
+                if (!SEARCH_FUNCTIONS[provider]) {
+                    throw new Error("Unsupported media provider.");
+                }
+
+                externalMedia = true;
+
+                // Check whether this provider title is already imported.
+                const importedId = await findImportedMedia();
+
+                if (importedId) {
+
+                    await loadMedia(importedId);
+
+                    externalMedia = false;
+
+                } else {
+
+                    currentMedia = await fetchExternalMedia();
+
+                    renderMedia(currentMedia);
+
+                    // Personal tracking requires a Meridian media record.
+                    elements.personalControls.hidden = true;
+                    elements.remove.hidden = true;
+
+                    const { data: authData, error: authError } =
+                        await db.auth.getUser();
+
+                    if (authError) throw authError;
+
+                    currentUser = authData.user;
+
+                    if (currentUser) {
+
+                        elements.signInNotice.hidden = true;
+
+                        createImportButton();
+
+                    } else {
+
+                        elements.signInNotice.hidden = false;
+
+                        elements.signInNotice.textContent =
+                            "Sign in to add this title to Meridian.";
+
+                    }
+
+                    elements.libraryStatus.textContent =
+                        "NOT YET CATALOGUED";
+
+                }
+
+            } else {
+
+                throw new Error(
+                    "The media URL needs either an internal ID or a provider and external ID."
+                );
+
+            }
+
+
+            // Only imported titles have personal library entries.
+            if (!externalMedia) {
+                await loadPersonalLibrary();
+            }
 
             elements.loading.hidden = true;
             elements.error.hidden = true;
@@ -647,8 +1144,13 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
 
-    elements.save.addEventListener("click", handleSave);
-    elements.remove.addEventListener("click", handleRemove);
+    if (elements.save) {
+        elements.save.addEventListener("click", handleSave);
+    }
+
+    if (elements.remove) {
+        elements.remove.addEventListener("click", handleRemove);
+    }
 
     initialize();
 

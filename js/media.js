@@ -236,7 +236,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 "tt10872600": "Spider-Man No Way Home"
             };
 
-            query = featuredTitles[externalId] || externalId;
+            query = featuredTitles[externalId] || params.get("title") || externalId;
 
         }
 

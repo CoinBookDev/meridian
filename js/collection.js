@@ -357,7 +357,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     <a
                         class="discovery-card-link"
-                        href="./media/?provider=${encodeURIComponent(item.provider)}&external_id=${encodeURIComponent(item.external_id)}"
+                        href="./media/?provider=${encodeURIComponent(item.provider)}&external_id=${encodeURIComponent(item.external_id)}&title=${encodeURIComponent(item.title)}"
                         aria-label="View ${escapeHTML(item.title)}"
                     >
 

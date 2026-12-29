@@ -1,3 +1,4 @@
+
 /* =========================================
    MERIDIAN
    SUPABASE INITIALIZATION
@@ -6,6 +7,10 @@
 const SUPABASE_URL = "https://ilbgawqnzetwcitbwntq.supabase.co";
 
 const SUPABASE_ANON_KEY = "sb_publishable_4-_OkDIZFKoudJltuwJJ5g_NMxT6VXa";
+
+if (!window.supabase) {
+    throw new Error("Supabase JS library failed to load.");
+}
 
 const meridianSupabase = window.supabase.createClient(
     SUPABASE_URL,
@@ -20,5 +25,6 @@ const meridianSupabase = window.supabase.createClient(
 );
 
 window.meridianSupabase = meridianSupabase;
+window.supabaseClient = meridianSupabase;
 
-console.log("Meridian Supabase connection initialized.");
+console.log("Meridian Supabase initialized.");

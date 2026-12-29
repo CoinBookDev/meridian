@@ -1,0 +1,940 @@
+
+/* =========================================
+   THE MERIDIAN PROJECT
+   GLOBAL DESIGN SYSTEM
+   VERSION 1.0
+========================================= */
+
+
+/* =========================================
+   01. DESIGN TOKENS
+========================================= */
+
+:root {
+    color-scheme: dark;
+
+    --background: #0B0D10;
+    --surface: #12151A;
+    --surface-light: #191D24;
+
+    --white: #F1F0EC;
+    --muted: #9299A5;
+    --subtle: #626A76;
+
+    --red: #D83C3C;
+    --red-dark: #A92B30;
+
+    --border: rgba(255,255,255,0.09);
+
+    --font-main: 'DM Sans', sans-serif;
+    --font-display: 'Manrope', sans-serif;
+
+    --content-width: 1440px;
+}
+
+
+/* =========================================
+   02. RESET
+========================================= */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    background: var(--background);
+    color: var(--white);
+    font-family: var(--font-main);
+    line-height: 1.6;
+    overflow-x: hidden;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+button {
+    font: inherit;
+}
+
+::selection {
+    background: var(--red);
+    color: white;
+}
+
+
+/* =========================================
+   03. NAVIGATION
+========================================= */
+
+.navbar {
+    height: 82px;
+    padding: 0 7%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    border-bottom: 1px solid var(--border);
+
+    background: rgba(11,13,16,0.96);
+
+    position: relative;
+    z-index: 10;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 3px;
+}
+
+.brand-symbol {
+    width: 34px;
+    height: 34px;
+
+    display: grid;
+    place-items: center;
+
+    background: var(--red);
+    color: white;
+
+    font-size: 19px;
+    font-weight: 800;
+
+    border-radius: 5px;
+}
+
+.nav-links {
+    display: flex;
+    gap: 38px;
+    align-items: center;
+}
+
+.nav-links a {
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    transition: color 0.2s;
+}
+
+.nav-links a:hover,
+.nav-links a.active {
+    color: white;
+}
+
+.nav-links a.active {
+    position: relative;
+}
+
+.nav-links a.active::after {
+    content: "";
+    position: absolute;
+    bottom: -31px;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    background: var(--red);
+}
+
+.nav-actions {
+    display: flex;
+    gap: 18px;
+    align-items: center;
+}
+
+.search-button {
+    background: none;
+    border: none;
+    color: white;
+    font-size: 27px;
+    cursor: pointer;
+}
+
+.account-button {
+    border: 1px solid var(--border);
+    padding: 9px 20px;
+    border-radius: 4px;
+
+    font-size: 12px;
+    font-weight: 600;
+
+    transition: 0.2s;
+}
+
+.account-button:hover {
+    background: white;
+    color: var(--background);
+}
+
+
+/* =========================================
+   04. HERO
+========================================= */
+
+.hero {
+    min-height: 680px;
+    position: relative;
+
+    display: flex;
+    align-items: center;
+
+    padding: 100px 10%;
+    overflow: hidden;
+}
+
+.hero-background {
+    position: absolute;
+    inset: 0;
+
+    background:
+        radial-gradient(
+            ellipse at 78% 45%,
+            rgba(216,60,60,0.17),
+            transparent 36%
+        ),
+        radial-gradient(
+            ellipse at 100% 100%,
+            rgba(80,90,110,0.12),
+            transparent 40%
+        ),
+        linear-gradient(
+            110deg,
+            #0B0D10 25%,
+            #11151C 100%
+        );
+}
+
+.hero-background::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+
+    background-image:
+        linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+
+    background-size: 65px 65px;
+
+    mask-image: linear-gradient(to right, transparent, black);
+}
+
+.hero-content {
+    position: relative;
+    z-index: 2;
+    max-width: 690px;
+}
+
+.eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2.5px;
+
+    margin-bottom: 30px;
+}
+
+.eyebrow-line {
+    width: 32px;
+    height: 2px;
+    background: var(--red);
+}
+
+.hero h1 {
+    font-family: var(--font-display);
+    font-size: clamp(68px, 9vw, 116px);
+    line-height: 0.98;
+    letter-spacing: -7px;
+    font-weight: 800;
+}
+
+.hero h1 span {
+    color: var(--red);
+}
+
+.hero-description {
+    max-width: 450px;
+    margin-top: 30px;
+
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.9;
+}
+
+.hero-actions {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    margin-top: 38px;
+}
+
+.button-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+
+    background: var(--red);
+    color: white;
+
+    padding: 15px 23px;
+    border-radius: 3px;
+
+    font-size: 12px;
+    font-weight: 700;
+
+    transition: 0.25s;
+}
+
+.button-primary:hover {
+    background: #EB4A4A;
+    transform: translateY(-2px);
+}
+
+.button-secondary {
+    padding: 15px 23px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+
+    transition: 0.2s;
+}
+
+.button-secondary:hover {
+    color: white;
+    border-color: white;
+}
+
+.hero-footer {
+    position: absolute;
+    bottom: 30px;
+    left: 10%;
+    right: 10%;
+
+    display: flex;
+    justify-content: space-between;
+
+    color: var(--subtle);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 2px;
+}
+
+
+/* =========================================
+   05. SHARED SECTIONS
+========================================= */
+
+.section {
+    max-width: var(--content-width);
+    margin: auto;
+    padding: 110px 9%;
+}
+
+.section-label {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+}
+
+.section-label span:first-child {
+    color: var(--red);
+}
+
+.section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    gap: 30px;
+
+    margin-bottom: 45px;
+}
+
+.section-heading h2 {
+    margin-top: 17px;
+
+    font-family: var(--font-display);
+    font-size: clamp(32px, 4vw, 46px);
+    letter-spacing: -2px;
+    line-height: 1.15;
+}
+
+.section-note {
+    color: var(--subtle);
+    font-size: 9px;
+    letter-spacing: 1.5px;
+}
+
+
+/* =========================================
+   06. INTRODUCTION
+========================================= */
+
+.introduction {
+    border-bottom: 1px solid var(--border);
+}
+
+.intro-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 0.8fr;
+    gap: 80px;
+
+    margin-top: 40px;
+}
+
+.intro-grid h2 {
+    font-family: var(--font-display);
+    font-size: clamp(38px, 5vw, 62px);
+    line-height: 1.15;
+    letter-spacing: -3px;
+}
+
+.intro-text {
+    padding-top: 5px;
+}
+
+.intro-text p {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.9;
+    margin-bottom: 18px;
+}
+
+.text-link {
+    display: inline-block;
+    color: var(--white);
+    font-size: 12px;
+    font-weight: 700;
+
+    margin-top: 14px;
+
+    transition: color 0.2s;
+}
+
+.text-link:hover {
+    color: var(--red);
+}
+
+
+/* =========================================
+   07. EXPLORE CATEGORIES
+========================================= */
+
+.explore {
+    padding-bottom: 120px;
+}
+
+.category-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+}
+
+.category-card {
+    min-height: 310px;
+
+    padding: 25px;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+
+    position: relative;
+    overflow: hidden;
+
+    background: var(--surface);
+    border: 1px solid var(--border);
+
+    transition: 0.3s;
+}
+
+.category-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+
+    background:
+        radial-gradient(
+            circle at 70% 30%,
+            var(--card-glow),
+            transparent 65%
+        );
+
+    opacity: 0.5;
+    transition: 0.3s;
+}
+
+.category-card:hover {
+    border-color: rgba(216,60,60,0.5);
+    transform: translateY(-5px);
+}
+
+.category-card:hover::before {
+    opacity: 1;
+}
+
+.films {
+    --card-glow: rgba(216,60,60,0.35);
+}
+
+.series {
+    --card-glow: rgba(82,110,165,0.35);
+}
+
+.games {
+    --card-glow: rgba(75,150,125,0.3);
+}
+
+.universes {
+    --card-glow: rgba(140,105,170,0.35);
+}
+
+.category-number {
+    position: relative;
+    z-index: 1;
+
+    color: var(--subtle);
+    font-size: 11px;
+    letter-spacing: 2px;
+}
+
+.category-info {
+    position: relative;
+    z-index: 1;
+}
+
+.category-info span {
+    color: var(--muted);
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    font-weight: 700;
+}
+
+.category-info h3 {
+    font-family: var(--font-display);
+    font-size: 29px;
+    margin-top: 5px;
+}
+
+.category-arrow {
+    position: absolute;
+    right: 25px;
+    bottom: 29px;
+
+    color: var(--muted);
+    font-size: 19px;
+
+    transition: 0.2s;
+}
+
+.category-card:hover .category-arrow {
+    color: white;
+    transform: translate(3px, -3px);
+}
+
+
+/* =========================================
+   08. NETWORK
+========================================= */
+
+.network-section {
+    max-width: none;
+
+    background: #101319;
+
+    padding-left: max(9%, calc((100% - 1150px) / 2));
+    padding-right: max(9%, calc((100% - 1150px) / 2));
+}
+
+.network-content {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    align-items: center;
+
+    margin-top: 45px;
+}
+
+.network-tag {
+    color: var(--red);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 2px;
+}
+
+.network-copy h2 {
+    font-family: var(--font-display);
+    font-size: clamp(44px, 5vw, 65px);
+    letter-spacing: -3px;
+    line-height: 1.05;
+
+    margin-top: 18px;
+}
+
+.network-copy p {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.9;
+
+    max-width: 420px;
+    margin: 25px 0 30px;
+}
+
+.network-visual {
+    aspect-ratio: 1;
+    max-width: 430px;
+    width: 100%;
+
+    position: relative;
+    margin: auto;
+
+    display: grid;
+    place-items: center;
+}
+
+.network-orbit {
+    position: absolute;
+    border: 1px solid rgba(216,60,60,0.2);
+    border-radius: 50%;
+}
+
+.orbit-one {
+    width: 95%;
+    height: 95%;
+}
+
+.orbit-two {
+    width: 70%;
+    height: 70%;
+}
+
+.orbit-three {
+    width: 43%;
+    height: 43%;
+}
+
+.network-node {
+    position: absolute;
+    z-index: 2;
+
+    display: grid;
+    place-items: center;
+
+    background: #202630;
+    border: 1px solid rgba(255,255,255,0.12);
+
+    color: white;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+.node-center {
+    width: 72px;
+    height: 72px;
+
+    border-radius: 50%;
+    background: var(--red);
+
+    font-family: var(--font-display);
+    font-size: 28px;
+}
+
+.node-one {
+    top: 5%;
+    left: 43%;
+    padding: 12px 18px;
+    border-radius: 20px;
+}
+
+.node-two {
+    bottom: 14%;
+    left: 5%;
+    padding: 12px 18px;
+    border-radius: 20px;
+}
+
+.node-three {
+    bottom: 14%;
+    right: 3%;
+    padding: 12px 18px;
+    border-radius: 20px;
+}
+
+.node-four {
+    top: 44%;
+    right: 0;
+    padding: 12px 18px;
+    border-radius: 20px;
+}
+
+
+/* =========================================
+   09. LATEST ADDITIONS
+========================================= */
+
+.latest-placeholder {
+    min-height: 260px;
+
+    border: 1px dashed rgba(255,255,255,0.15);
+    background: var(--surface);
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    text-align: center;
+    padding: 30px;
+}
+
+.latest-placeholder-icon {
+    color: var(--red);
+    font-size: 30px;
+    margin-bottom: 15px;
+}
+
+.latest-placeholder h3 {
+    font-family: var(--font-display);
+    font-size: 20px;
+}
+
+.latest-placeholder p {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 10px;
+}
+
+
+/* =========================================
+   10. FOOTER
+========================================= */
+
+.footer {
+    border-top: 1px solid var(--border);
+    background: #080A0D;
+
+    padding: 65px 9% 25px;
+}
+
+.footer-main {
+    max-width: var(--content-width);
+    margin: auto;
+
+    display: flex;
+    justify-content: space-between;
+    gap: 50px;
+
+    padding-bottom: 65px;
+}
+
+.footer-brand p {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 18px;
+}
+
+.footer-links {
+    display: flex;
+    gap: 100px;
+}
+
+.footer-links div {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.footer-links div span {
+    color: var(--subtle);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 2px;
+
+    margin-bottom: 5px;
+}
+
+.footer-links a {
+    color: var(--muted);
+    font-size: 12px;
+    transition: 0.2s;
+}
+
+.footer-links a:hover {
+    color: white;
+}
+
+.footer-bottom {
+    max-width: var(--content-width);
+    margin: auto;
+
+    padding-top: 22px;
+    border-top: 1px solid var(--border);
+
+    display: flex;
+    justify-content: space-between;
+
+    color: var(--subtle);
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+}
+
+
+/* =========================================
+   11. RESPONSIVE DESIGN
+========================================= */
+
+@media (max-width: 1000px) {
+
+    .category-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .network-content {
+        gap: 35px;
+    }
+
+    .intro-grid {
+        gap: 40px;
+    }
+
+}
+
+@media (max-width: 700px) {
+
+    .navbar {
+        height: 70px;
+        padding: 0 6%;
+    }
+
+    .nav-links {
+        display: none;
+    }
+
+    .brand {
+        font-size: 13px;
+    }
+
+    .account-button {
+        padding: 8px 12px;
+    }
+
+    .hero {
+        min-height: 620px;
+        padding: 90px 7%;
+    }
+
+    .hero h1 {
+        font-size: 70px;
+        letter-spacing: -4px;
+    }
+
+    .hero-description {
+        font-size: 13px;
+    }
+
+    .hero-footer {
+        left: 7%;
+        right: 7%;
+        font-size: 8px;
+    }
+
+    .section {
+        padding: 80px 7%;
+    }
+
+    .intro-grid {
+        grid-template-columns: 1fr;
+        gap: 25px;
+    }
+
+    .section-heading {
+        align-items: start;
+        flex-direction: column;
+    }
+
+    .category-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    .category-card {
+        min-height: 230px;
+        padding: 16px;
+    }
+
+    .category-info h3 {
+        font-size: 23px;
+    }
+
+    .category-info span {
+        font-size: 8px;
+    }
+
+    .network-content {
+        grid-template-columns: 1fr;
+    }
+
+    .network-visual {
+        max-width: 340px;
+    }
+
+    .footer {
+        padding: 50px 7% 25px;
+    }
+
+    .footer-main {
+        flex-direction: column;
+    }
+
+    .footer-links {
+        gap: 55px;
+    }
+
+}
+
+@media (max-width: 400px) {
+
+    .category-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .hero h1 {
+        font-size: 60px;
+    }
+
+    .hero-actions {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .footer-bottom {
+        gap: 15px;
+        flex-direction: column;
+    }
+
+}

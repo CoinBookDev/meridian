@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0B0D10">
+
+    <title>Media Details — Meridian</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet"
+    >
+
+    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="stylesheet" href="../../css/media.css">
+</head>
+
+<body class="media-page">
+
+<header class="navbar">
+
+    <a href="../../" class="brand">
+        <span class="brand-symbol">M</span>
+        <span>MERIDIAN</span>
+    </a>
+
+    <nav class="nav-links">
+        <a href="../../">Home</a>
+        <a href="../" class="active">Collection</a>
+        <a href="../../#explore">Explore</a>
+        <a href="../../#network">Network</a>
+    </nav>
+
+    <div class="nav-actions">
+        <a href="../" class="account-button">Back to collection</a>
+    </div>
+
+</header>
+
+
+<main class="media-main">
+
+    <div id="mediaLoading" class="media-loading">
+        Loading media information...
+    </div>
+
+    <div id="mediaError" class="media-error" hidden>
+        <h2>Media not found.</h2>
+        <p id="mediaErrorMessage">
+            This title could not be loaded.
+        </p>
+        <a href="../">Return to collection</a>
+    </div>
+
+
+    <div id="mediaContent" hidden>
+
+        <!-- HERO -->
+
+        <section class="media-hero" id="mediaHero">
+
+            <div class="media-hero-overlay"></div>
+
+            <div class="media-hero-content">
+
+                <div class="media-breadcrumb">
+                    <a href="../">COLLECTION</a>
+                    <span>/</span>
+                    <span id="mediaTypeLabel">MEDIA</span>
+                </div>
+
+                <div class="media-hero-grid">
+
+                    <div class="media-detail-poster" id="mediaPoster">
+                        <div class="poster-placeholder">M</div>
+                    </div>
+
+                    <div class="media-heading">
+
+                        <div class="media-provider-label">
+                            MERIDIAN COLLECTION
+                        </div>
+
+                        <h1 id="mediaTitle">Loading...</h1>
+
+                        <p id="mediaTagline" class="media-tagline"></p>
+
+                        <div class="media-metadata" id="mediaMetadata"></div>
+
+                        <div class="media-genres" id="mediaGenres"></div>
+
+                        <p id="mediaOverview" class="media-overview"></p>
+
+                        <div class="media-external-link" id="mediaHomepage"></div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- PERSONAL LIBRARY -->
+
+        <section class="media-section personal-section">
+
+            <div class="section-label">
+                <span>01</span>
+                <span>YOUR MERIDIAN</span>
+            </div>
+
+            <div class="personal-heading">
+                <div>
+                    <h2>Your activity.</h2>
+                    <p>Keep track of your experience with this title.</p>
+                </div>
+
+                <span id="libraryStatus" class="library-status">
+                    NOT IN LIBRARY
+                </span>
+            </div>
+
+            <div id="signInNotice" class="media-notice" hidden>
+                Sign in to Meridian to save this title, rate it and write a review.
+            </div>
+
+            <div id="personalControls" class="personal-controls" hidden>
+
+                <div class="personal-field">
+
+                    <label for="mediaStatus">YOUR STATUS</label>
+
+                    <select id="mediaStatus">
+                        <option value="planned">Plan to experience</option>
+                        <option value="watching">Currently experiencing</option>
+                        <option value="completed">Completed</option>
+                        <option value="on_hold">On hold</option>
+                        <option value="dropped">Dropped</option>
+                    </select>
+
+                </div>
+
+
+                <div class="personal-field">
+
+                    <label for="personalRating">YOUR RATING</label>
+
+                    <div class="rating-input-wrapper">
+                        <input
+                            id="personalRating"
+                            type="number"
+                            min="0"
+                            max="10"
+                            step="0.5"
+                            placeholder="0.0"
+                        >
+                        <span>/ 10</span>
+                    </div>
+
+                </div>
+
+
+                <div class="personal-field full-width">
+
+                    <label for="personalReview">YOUR REVIEW</label>
+
+                    <textarea
+                        id="personalReview"
+                        rows="5"
+                        placeholder="Write down your thoughts about this title..."
+                    ></textarea>
+
+                </div>
+
+
+                <div class="personal-field">
+
+                    <label for="startedAt">STARTED</label>
+
+                    <input type="date" id="startedAt">
+
+                </div>
+
+
+                <div class="personal-field">
+
+                    <label for="completedAt">COMPLETED</label>
+
+                    <input type="date" id="completedAt">
+
+                </div>
+
+
+                <div class="personal-actions">
+
+                    <button id="saveMedia" class="save-media-button">
+                        Add to my library
+                    </button>
+
+                    <button id="removeMedia" class="remove-media-button" hidden>
+                        Remove from library
+                    </button>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ADDITIONAL INFORMATION -->
+
+        <section class="media-section information-section">
+
+            <div class="section-label">
+                <span>02</span>
+                <span>INFORMATION</span>
+            </div>
+
+            <h2>Beyond the title.</h2>
+
+            <div class="information-grid" id="informationGrid"></div>
+
+        </section>
+
+
+        <!-- PLATFORMS -->
+
+        <section class="media-section" id="platformSection" hidden>
+
+            <div class="section-label">
+                <span>03</span>
+                <span>AVAILABILITY</span>
+            </div>
+
+            <h2>Available on.</h2>
+
+            <div class="media-platforms" id="mediaPlatforms"></div>
+
+        </section>
+
+
+        <!-- PEOPLE -->
+
+        <section class="media-section" id="peopleSection" hidden>
+
+            <div class="section-label">
+                <span>04</span>
+                <span>PEOPLE</span>
+            </div>
+
+            <h2>Cast and crew.</h2>
+
+            <div class="media-people-grid" id="mediaPeople"></div>
+
+        </section>
+
+    </div>
+
+</main>
+
+
+<footer class="footer">
+
+    <div class="footer-bottom">
+        <span>© 2026 THE MERIDIAN PROJECT</span>
+        <span>BUILT FOR THE CURIOUS.</span>
+    </div>
+
+</footer>
+
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../js/supabase.js"></script>
+<script src="../../js/media.js"></script>
+
+</body>
+</html>

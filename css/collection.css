@@ -411,3 +411,30 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* =========================================
+   MEDIA DETAIL LINKS
+========================================= */
+
+.catalogue-media-link {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+}
+
+.catalogue-media-link:hover h3 {
+    color: var(--red, #D83C3C);
+}
+
+.media-details-button {
+    display: inline-block;
+    margin: 0 15px 16px;
+    color: var(--red, #D83C3C);
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.media-details-button:hover {
+    color: var(--white, #F1F0EC);
+}

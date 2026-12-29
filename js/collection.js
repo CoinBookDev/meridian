@@ -1,7 +1,7 @@
 
 /* =========================================
    MERIDIAN
-   COLLECTION ENGINE
+   DISCOVERY ENGINE
 ========================================= */
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -11,73 +11,78 @@ document.addEventListener("DOMContentLoaded", () => {
     const elements = {
         searchInput: document.getElementById("searchInput"),
         searchButton: document.getElementById("searchButton"),
-        searchResults: document.getElementById("searchResults"),
-        catalogueResults: document.getElementById("catalogueResults"),
-        catalogueEmpty: document.getElementById("catalogueEmpty"),
-        statusMessage: document.getElementById("statusMessage"),
-        resultCount: document.getElementById("resultCount"),
-        collectionCount: document.getElementById("collectionCount"),
-        refreshButton: document.getElementById("refreshCatalogue"),
-        tabs: document.querySelectorAll(".collection-tab")
+        grid: document.getElementById("discoveryGrid"),
+        status: document.getElementById("statusMessage"),
+        empty: document.getElementById("discoveryEmpty"),
+        count: document.getElementById("collectionCount"),
+        heading: document.getElementById("resultsHeading"),
+        description: document.getElementById("resultsDescription"),
+        filters: document.querySelectorAll(".discovery-filter")
     };
 
-    const {
-        searchInput,
-        searchButton,
-        searchResults,
-        catalogueResults,
-        catalogueEmpty,
-        statusMessage,
-        resultCount,
-        collectionCount,
-        refreshButton,
-        tabs
-    } = elements;
-
     if (!db) {
-        console.error("Meridian Supabase client is missing.");
-
-        statusMessage.textContent =
-            "Supabase failed to initialize. Check js/supabase.js.";
-
-        statusMessage.classList.add("error");
+        elements.status.textContent =
+            "Supabase could not initialize.";
         return;
     }
 
-    const requiredElements = [
-        searchInput,
-        searchButton,
-        searchResults,
-        catalogueResults,
-        catalogueEmpty,
-        statusMessage,
-        resultCount,
-        collectionCount,
-        refreshButton
-    ];
-
-    if (requiredElements.some(element => !element)) {
-        console.error("Collection HTML is missing required elements.");
-        return;
-    }
-
-    let activeType = "all";
-    let results = [];
-    let searchVersion = 0;
 
     const FUNCTIONS = {
         omdb: "meridian-search-omdb",
         tvmaze: "meridian-search-tvmaze",
-        rawg: "meridian-search-rawg",
-        importer: "meridian-import-media"
+        rawg: "meridian-search-rawg"
     };
 
-    function setStatus(message, error = false) {
-        statusMessage.textContent = message;
-        statusMessage.classList.toggle("error", error);
-    }
+
+    // 24 curated discoveries.
+    // These are search terms, not assumed database IDs.
+
+    const FEATURED = [
+
+        // FILMS
+
+        { title: "Inception", provider: "omdb", type: "film" },
+        { title: "Interstellar", provider: "omdb", type: "film" },
+        { title: "The Dark Knight", provider: "omdb", type: "film" },
+        { title: "Avengers: Endgame", provider: "omdb", type: "film" },
+        { title: "The Matrix", provider: "omdb", type: "film" },
+        { title: "Dune: Part Two", provider: "omdb", type: "film" },
+        { title: "Oppenheimer", provider: "omdb", type: "film" },
+        { title: "Spider-Man: No Way Home", provider: "omdb", type: "film" },
+
+        // SERIES
+
+        { title: "Breaking Bad", provider: "tvmaze", type: "series" },
+        { title: "Game of Thrones", provider: "tvmaze", type: "series" },
+        { title: "Stranger Things", provider: "tvmaze", type: "series" },
+        { title: "The Boys", provider: "tvmaze", type: "series" },
+        { title: "The Last of Us", provider: "tvmaze", type: "series" },
+        { title: "Sherlock", provider: "tvmaze", type: "series" },
+        { title: "Arcane", provider: "tvmaze", type: "series" },
+        { title: "The Office", provider: "tvmaze", type: "series" },
+
+        // GAMES
+
+        { title: "Minecraft", provider: "rawg", type: "game" },
+        { title: "Grand Theft Auto V", provider: "rawg", type: "game" },
+        { title: "The Witcher 3: Wild Hunt", provider: "rawg", type: "game" },
+        { title: "Red Dead Redemption 2", provider: "rawg", type: "game" },
+        { title: "Elden Ring", provider: "rawg", type: "game" },
+        { title: "Cyberpunk 2077", provider: "rawg", type: "game" },
+        { title: "Portal 2", provider: "rawg", type: "game" },
+        { title: "Baldur's Gate 3", provider: "rawg", type: "game" }
+
+    ];
+
+
+    let activeType = "all";
+    let currentResults = [];
+    let searchVersion = 0;
+    let showingSearch = false;
+
 
     function escapeHTML(value = "") {
+
         return String(value).replace(/[&<>"']/g, character => ({
             "&": "&amp;",
             "<": "&lt;",
@@ -85,391 +90,374 @@ document.addEventListener("DOMContentLoaded", () => {
             '"': "&quot;",
             "'": "&#039;"
         })[character]);
+
     }
 
-    function getResults(data) {
-        if (Array.isArray(data)) return data;
-        if (Array.isArray(data?.Search)) return data.Search;
-        if (Array.isArray(data?.results)) return data.results;
-        if (Array.isArray(data?.data)) return data.data;
-        return [];
+
+    function setStatus(message) {
+        elements.status.textContent = message;
     }
 
-    function normalizeResult(item, provider) {
+
+    function normalize(item, provider) {
 
         if (provider === "omdb") {
+
             return {
                 provider,
-                provider_id: item.imdbID,
+                external_id: item.imdbID,
                 title: item.Title,
                 type: item.Type === "series" ? "series" : "film",
                 year: item.Year,
-                poster: item.Poster,
-                overview: null
+                poster: item.Poster !== "N/A" ? item.Poster : null
             };
+
         }
 
+
         if (provider === "tvmaze") {
+
             return {
                 provider,
-                provider_id: item.provider_id ?? item.id,
+                external_id: String(item.provider_id ?? item.id),
                 title: item.title ?? item.name,
                 type: "series",
                 year: item.release_date ?? item.premiered ?? null,
-                poster: item.poster_url ?? item.image?.medium ?? item.image?.original,
-                overview: item.overview ?? item.summary
+                poster: item.poster_url ?? item.image?.medium ?? null
             };
+
         }
+
 
         return {
             provider,
-            provider_id: item.provider_id ?? item.id,
+            external_id: String(item.provider_id ?? item.id),
             title: item.title ?? item.name,
             type: "game",
             year: item.release_date ?? item.released ?? null,
-            poster: item.poster_url ?? item.background_image,
-            overview: item.overview
+            poster: item.poster_url ?? item.background_image ?? null
         };
+
     }
 
-    async function searchProvider(provider, query, type) {
 
-        const body = { query };
-
-        if (provider === "omdb") {
-            body.type = type === "series" ? "series" : "movie";
-        }
+    async function searchProvider(provider, query) {
 
         const { data, error } = await db.functions.invoke(
             FUNCTIONS[provider],
-            { body }
+            {
+                body: {
+                    query,
+                    type: "movie"
+                }
+            }
         );
 
-        if (error) {
-            throw new Error(error.message);
+        if (error) throw error;
+
+        let items = [];
+
+        if (Array.isArray(data)) {
+            items = data;
+        } else if (Array.isArray(data?.Search)) {
+            items = data.Search;
+        } else if (Array.isArray(data?.results)) {
+            items = data.results;
+        } else if (Array.isArray(data?.data)) {
+            items = data.data;
         }
 
-        return getResults(data)
-            .map(item => normalizeResult(item, provider))
-            .filter(item => item.provider_id && item.title)
-            .filter(item => type === "all" || item.type === type);
+        return items
+            .map(item => normalize(item, provider))
+            .filter(item => item.external_id && item.title);
+
     }
 
-    async function searchCollection() {
 
-        const query = searchInput.value.trim();
-
-        if (!query) {
-            setStatus("Enter a title to start searching.", true);
-            return;
-        }
-
-        const currentSearch = ++searchVersion;
-
-        searchButton.disabled = true;
-        searchResults.innerHTML = "";
-        results = [];
-
-        resultCount.textContent = "SEARCHING...";
-        setStatus("Searching OMDb, TVmaze and RAWG...");
+    async function getFeaturedTitle(featured) {
 
         try {
 
-            const providers = ["omdb", "tvmaze", "rawg"];
+            const results = await searchProvider(
+                featured.provider,
+                featured.title
+            );
+
+            if (!results.length) return null;
+
+            const normalizedTitle = featured.title.toLowerCase();
+
+            const exact = results.find(item =>
+                item.title.toLowerCase() === normalizedTitle
+            );
+
+            return exact || results[0];
+
+        } catch (error) {
+
+            console.error(
+                `Could not load ${featured.title}:`,
+                error
+            );
+
+            return null;
+
+        }
+
+    }
+
+
+    async function loadFeatured() {
+
+        const version = ++searchVersion;
+
+        showingSearch = false;
+
+        elements.heading.textContent = "Popular discoveries.";
+        elements.description.textContent =
+            "A selection of titles to get you started.";
+
+        elements.grid.innerHTML = "";
+        elements.empty.hidden = true;
+
+        setStatus("Loading featured titles...");
+
+        const visible = FEATURED.filter(item =>
+            activeType === "all" || item.type === activeType
+        );
+
+        const results = await Promise.all(
+            visible.map(getFeaturedTitle)
+        );
+
+        if (version !== searchVersion) return;
+
+        currentResults = results.filter(Boolean);
+
+        renderResults();
+
+        setStatus(
+            currentResults.length
+                ? `${currentResults.length} featured titles loaded.`
+                : "Featured titles could not be loaded."
+        );
+
+    }
+
+
+    async function searchCollection() {
+
+        const query = elements.searchInput.value.trim();
+
+        if (!query) {
+            loadFeatured();
+            return;
+        }
+
+        const version = ++searchVersion;
+
+        showingSearch = true;
+
+        elements.heading.textContent = "Search results.";
+        elements.description.textContent =
+            `Discovering titles matching "${query}".`;
+
+        elements.grid.innerHTML = "";
+        elements.empty.hidden = true;
+
+        elements.searchButton.disabled = true;
+
+        setStatus("Searching Meridian's providers...");
+
+        const providers = ["omdb", "tvmaze", "rawg"];
+
+        try {
 
             const responses = await Promise.allSettled(
                 providers.map(provider =>
-                    searchProvider(provider, query, activeType)
+                    searchProvider(provider, query)
                 )
             );
 
-            if (currentSearch !== searchVersion) return;
+            if (version !== searchVersion) return;
 
-            const errors = [];
+            currentResults = [];
 
-            responses.forEach((response, index) => {
+            responses.forEach(response => {
 
                 if (response.status === "fulfilled") {
-                    results.push(...response.value);
-                } else {
-                    errors.push(providers[index]);
-                    console.error(
-                        `${providers[index]} search failed:`,
-                        response.reason
-                    );
+                    currentResults.push(...response.value);
                 }
+
             });
+
+            currentResults = currentResults.filter(item =>
+                activeType === "all" || item.type === activeType
+            );
 
             const unique = new Map();
 
-            results.forEach(item => {
+            currentResults.forEach(item => {
                 unique.set(
-                    `${item.provider}:${item.provider_id}`,
+                    `${item.provider}:${item.external_id}`,
                     item
                 );
             });
 
-            results = Array.from(unique.values());
+            currentResults = [...unique.values()];
 
-            renderSearchResults();
+            renderResults();
 
-            if (results.length) {
-                setStatus(
-                    errors.length
-                        ? `Found ${results.length} results. Some providers failed.`
-                        : `Found ${results.length} results across Meridian's providers.`
-                );
-            } else {
-                setStatus(
-                    errors.length === 3
-                        ? "All search providers failed. Check your Edge Functions."
-                        : "No results found. Try another search.",
-                    errors.length === 3
-                );
-            }
+            setStatus(
+                currentResults.length
+                    ? `${currentResults.length} results found.`
+                    : "No results found."
+            );
 
         } catch (error) {
-            console.error("Search failed:", error);
-            setStatus(error.message || "Search failed.", true);
+
+            console.error(error);
+            setStatus("Search failed. Please try again.");
 
         } finally {
-            if (currentSearch === searchVersion) {
-                searchButton.disabled = false;
+
+            if (version === searchVersion) {
+                elements.searchButton.disabled = false;
             }
+
         }
+
     }
 
-    function renderSearchResults() {
 
-        resultCount.textContent = `${results.length} RESULTS`;
+    function renderResults() {
+
+        const results = currentResults.filter(item =>
+            activeType === "all" || item.type === activeType
+        );
+
+        elements.count.textContent = "—";
+
+        elements.empty.hidden = results.length !== 0;
 
         if (!results.length) {
-            searchResults.innerHTML = "";
+            elements.grid.innerHTML = "";
             return;
         }
 
-        searchResults.innerHTML = results.map((item, index) => {
 
-            const poster = item.poster && item.poster !== "N/A"
-                ? `<img src="${escapeHTML(item.poster)}" alt="" loading="lazy">`
-                : `<div class="poster-placeholder">M</div>`;
+        elements.grid.innerHTML = results.map((item, index) => {
+
+            const poster = item.poster
+                ? `<img src="${escapeHTML(item.poster)}" alt="${escapeHTML(item.title)}" loading="lazy">`
+                : `<div class="discovery-poster-placeholder">M</div>`;
 
             return `
-                <article class="media-card">
+                <article class="discovery-card">
 
-                    <div class="media-poster">
-                        ${poster}
-                        <span class="media-type">
-                            ${escapeHTML(item.type)}
-                        </span>
-                    </div>
+                    <a
+                        class="discovery-card-link"
+                        href="./media/?provider=${encodeURIComponent(item.provider)}&external_id=${encodeURIComponent(item.external_id)}"
+                        aria-label="View ${escapeHTML(item.title)}"
+                    >
 
-                    <div class="media-card-content">
-                        <span class="media-provider">
-                            ${escapeHTML(item.provider)}
-                        </span>
+                        <div class="discovery-poster">
 
-                        <h3>${escapeHTML(item.title)}</h3>
+                            ${poster}
 
-                        <p>
-                            ${escapeHTML(item.year || "Release date unavailable")}
-                        </p>
+                            <span class="discovery-type">
+                                ${escapeHTML(item.type)}
+                            </span>
 
-                        <button
-                            class="import-button"
-                            data-index="${index}"
-                        >
-                            Import to Meridian +
-                        </button>
-                    </div>
+                        </div>
+
+                        <div class="discovery-card-info">
+
+                            <span class="discovery-provider">
+                                ${escapeHTML(item.provider)}
+                            </span>
+
+                            <h3>${escapeHTML(item.title)}</h3>
+
+                            <p>
+                                ${escapeHTML(item.year || "Release date unavailable")}
+                            </p>
+
+                        </div>
+
+                    </a>
 
                 </article>
             `;
+
         }).join("");
 
-        searchResults.querySelectorAll(".import-button")
-            .forEach(button => {
-                button.addEventListener("click", () => {
-                    importResult(Number(button.dataset.index), button);
-                });
-            });
     }
 
-    async function importResult(index, button) {
 
-        const item = results[index];
+    // Filters
 
-        if (!item) return;
+    elements.filters.forEach(button => {
 
-        button.disabled = true;
-        button.textContent = "Importing...";
+        button.addEventListener("click", () => {
 
-        try {
-
-            const { data: sessionData, error: sessionError } =
-                await db.auth.getSession();
-
-            if (sessionError) throw sessionError;
-
-            if (!sessionData.session) {
-                throw new Error("Please sign in before importing titles.");
-            }
-
-            const payload = {
-                provider: item.provider,
-                external_id: String(item.provider_id),
-                media_type: item.type
-            };
-
-            const { data, error } = await db.functions.invoke(
-                FUNCTIONS.importer,
-                { body: payload }
+            elements.filters.forEach(filter =>
+                filter.classList.remove("active")
             );
 
-            if (error) {
-                let message = error.message;
+            button.classList.add("active");
 
-                if (error.context) {
-                    try {
-                        const details = await error.context.json();
-                        message = details.error || details.message || message;
-                    } catch (_) {}
-                }
+            activeType = button.dataset.type;
 
-                throw new Error(message);
-            }
-
-            if (data?.already_imported) {
-                button.textContent = "Already imported";
-                setStatus(`${item.title} is already in Meridian.`);
-            } else if (data?.success) {
-                button.textContent = "Imported ✓";
-                setStatus(`${item.title} was successfully imported.`);
-                await loadCatalogue();
+            if (showingSearch) {
+                searchCollection();
             } else {
-                throw new Error(data?.error || "Import failed.");
+                loadFeatured();
             }
 
-        } catch (error) {
-            console.error("Import failed:", error);
+        });
 
-            button.disabled = false;
-            button.textContent = "Try again";
-
-            setStatus(error.message || "Import failed.", true);
-        }
-    }
-
-    async function loadCatalogue() {
-
-        refreshButton.disabled = true;
-        refreshButton.textContent = "Loading...";
-
-        try {
-
-            // RLS controls visibility:
-            // admins can see drafts; public users see published media.
-            const { data, error } = await db
-                .from("media")
-                .select("id, title, media_type, release_date, poster_url, overview, status")
-                .order("created_at", { ascending: false });
-
-            if (error) throw error;
-
-            const items = data || [];
-
-            collectionCount.textContent = items.length;
-
-            catalogueEmpty.style.display =
-                items.length ? "none" : "block";
-
-
-catalogueResults.innerHTML = items.map(item => {
-
-    const poster = item.poster_url
-        ? `<img src="${escapeHTML(item.poster_url)}" alt="" loading="lazy">`
-        : `<div class="poster-placeholder">M</div>`;
-
-    return `
-        <article class="media-card">
-
-            <a
-                href="./media/?id=${encodeURIComponent(item.id)}"
-                class="catalogue-media-link"
-                aria-label="View ${escapeHTML(item.title)}"
-            >
-
-                <div class="media-poster">
-                    ${poster}
-
-                    <span class="media-type">
-                        ${escapeHTML(item.media_type)}
-                    </span>
-                </div>
-
-                <div class="media-card-content">
-
-                    <span class="media-provider">
-                        MERIDIAN
-                    </span>
-
-                    <h3>${escapeHTML(item.title)}</h3>
-
-                    <p>
-                        ${escapeHTML(item.release_date || "Release date unavailable")}
-                    </p>
-
-                </div>
-
-            </a>
-
-            <a
-                href="./media/?id=${encodeURIComponent(item.id)}"
-                class="media-details-button"
-            >
-                View details →
-            </a>
-
-        </article>
-    `;
-
-}).join("");
-
-
-        } catch (error) {
-            console.error("Catalogue loading failed:", error);
-            setStatus("Could not load the Meridian catalogue: " + error.message, true);
-
-        } finally {
-            refreshButton.disabled = false;
-            refreshButton.textContent = "Refresh catalogue ↻";
-        }
-    }
-
-    searchButton.addEventListener("click", searchCollection);
-
-    searchInput.addEventListener("keydown", event => {
-        if (event.key === "Enter") searchCollection();
     });
 
-    tabs.forEach(tab => {
-        tab.addEventListener("click", () => {
 
-            tabs.forEach(item => item.classList.remove("active"));
-            tab.classList.add("active");
+    // Search
 
-            activeType = tab.dataset.type;
+    elements.searchButton.addEventListener(
+        "click",
+        searchCollection
+    );
 
-            if (searchInput.value.trim()) {
+    elements.searchInput.addEventListener(
+        "keydown",
+        event => {
+            if (event.key === "Enter") {
                 searchCollection();
             }
-        });
-    });
+        }
+    );
 
-    refreshButton.addEventListener("click", loadCatalogue);
 
-    loadCatalogue();
+    // Database count
 
-    console.log("Meridian Collection Engine initialized.");
+    async function loadDatabaseCount() {
+
+        const { count, error } = await db
+            .from("media")
+            .select("*", {
+                count: "exact",
+                head: true
+            });
+
+        if (!error) {
+            elements.count.textContent = count ?? 0;
+        }
+
+    }
+
+
+    loadFeatured();
+    loadDatabaseCount();
+
+    console.log("Meridian Discovery initialized.");
 
 });

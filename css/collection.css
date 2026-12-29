@@ -1,6 +1,23 @@
+
 /* =========================================
-   MERIDIAN COLLECTION
+   MERIDIAN
+   COLLECTION DESIGN SYSTEM
 ========================================= */
+
+.collection-page {
+    --collection-bg: #0B0D10;
+    --collection-surface: #12151A;
+    --collection-surface-light: #191D24;
+    --collection-white: #F1F0EC;
+    --collection-muted: #9299A5;
+    --collection-subtle: #656D79;
+    --collection-red: #D83C3C;
+    --collection-border: rgba(255,255,255,0.09);
+
+    background: var(--collection-bg);
+    color: var(--collection-white);
+    min-height: 100vh;
+}
 
 .collection-main {
     min-height: 80vh;
@@ -10,7 +27,7 @@
     max-width: 1440px;
     margin: auto;
     padding: 100px 9% 65px;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--collection-border);
 }
 
 .collection-heading {
@@ -22,20 +39,22 @@
 }
 
 .collection-heading h1 {
-    font-family: var(--font-display);
+    font-family: var(--font-display, 'Manrope', sans-serif);
     font-size: clamp(48px, 7vw, 82px);
     line-height: 1.05;
     letter-spacing: -5px;
+    font-weight: 800;
 }
 
 .collection-heading h1 span {
-    color: var(--red);
+    color: var(--collection-red);
 }
 
 .collection-heading p {
-    color: var(--muted);
+    color: var(--collection-muted);
     font-size: 14px;
     margin-top: 18px;
+    line-height: 1.7;
 }
 
 .collection-count {
@@ -45,12 +64,12 @@
 }
 
 .collection-count strong {
-    font-family: var(--font-display);
+    font-family: var(--font-display, 'Manrope', sans-serif);
     font-size: 40px;
 }
 
 .collection-count span {
-    color: var(--subtle);
+    color: var(--collection-subtle);
     font-size: 9px;
     font-weight: 700;
     letter-spacing: 1.5px;
@@ -72,9 +91,9 @@
 
 .collection-tab {
     padding: 11px 20px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    color: var(--muted);
+    background: var(--collection-surface);
+    border: 1px solid var(--collection-border);
+    color: var(--collection-muted);
     border-radius: 3px;
     font-size: 12px;
     font-weight: 600;
@@ -84,9 +103,9 @@
 
 .collection-tab:hover,
 .collection-tab.active {
-    background: var(--red);
+    background: var(--collection-red);
     color: white;
-    border-color: var(--red);
+    border-color: var(--collection-red);
 }
 
 .collection-toolbar {
@@ -103,14 +122,14 @@
     flex: 1;
     max-width: 750px;
     padding: 5px 7px 5px 18px;
-    background: var(--surface);
-    border: 1px solid var(--border);
+    background: var(--collection-surface);
+    border: 1px solid var(--collection-border);
     border-radius: 4px;
 }
 
 .collection-search > span {
     font-size: 25px;
-    color: var(--muted);
+    color: var(--collection-muted);
 }
 
 .collection-search input {
@@ -120,20 +139,20 @@
     background: transparent;
     border: none;
     outline: none;
-    color: white;
+    color: var(--collection-white);
     font: inherit;
     font-size: 13px;
 }
 
 .collection-search input::placeholder {
-    color: var(--subtle);
+    color: var(--collection-subtle);
 }
 
 .collection-search button,
 .refresh-button {
     padding: 12px 19px;
     border: none;
-    background: var(--red);
+    background: var(--collection-red);
     color: white;
     border-radius: 3px;
     font-size: 11px;
@@ -147,14 +166,15 @@
     background: #EB4A4A;
 }
 
-.collection-search button:disabled {
+.collection-search button:disabled,
+.refresh-button:disabled {
     opacity: 0.5;
     cursor: wait;
 }
 
 .collection-toolbar-note,
 .provider-label {
-    color: var(--subtle);
+    color: var(--collection-subtle);
     font-size: 9px;
     font-weight: 700;
     letter-spacing: 1.5px;
@@ -163,10 +183,11 @@
 .collection-status {
     margin: 22px 0 35px;
     padding: 14px 17px;
-    background: var(--surface);
-    border-left: 2px solid var(--red);
-    color: var(--muted);
+    background: var(--collection-surface);
+    border-left: 2px solid var(--collection-red);
+    color: var(--collection-muted);
     font-size: 12px;
+    line-height: 1.6;
 }
 
 .collection-status.error {
@@ -178,7 +199,7 @@
     display: flex;
     justify-content: space-between;
     padding-bottom: 15px;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--collection-border);
     margin-bottom: 25px;
 }
 
@@ -191,8 +212,8 @@
 .media-card {
     min-width: 0;
     overflow: hidden;
-    background: var(--surface);
-    border: 1px solid var(--border);
+    background: var(--collection-surface);
+    border: 1px solid var(--collection-border);
     transition: transform 0.25s, border-color 0.25s;
 }
 
@@ -205,7 +226,7 @@
     aspect-ratio: 2 / 3;
     position: relative;
     overflow: hidden;
-    background: #191D24;
+    background: var(--collection-surface-light);
 }
 
 .media-poster img {
@@ -226,8 +247,8 @@
     min-height: 180px;
     display: grid;
     place-items: center;
-    color: var(--red);
-    font-family: var(--font-display);
+    color: var(--collection-red);
+    font-family: var(--font-display, 'Manrope', sans-serif);
     font-size: 60px;
     font-weight: 800;
 }
@@ -250,7 +271,7 @@
 }
 
 .media-provider {
-    color: var(--red);
+    color: var(--collection-red);
     font-size: 9px;
     font-weight: 700;
     letter-spacing: 1.5px;
@@ -259,7 +280,7 @@
 
 .media-card-content h3 {
     margin-top: 7px;
-    font-family: var(--font-display);
+    font-family: var(--font-display, 'Manrope', sans-serif);
     font-size: 16px;
     line-height: 1.35;
     overflow-wrap: anywhere;
@@ -267,7 +288,7 @@
 
 .media-card-content p {
     margin-top: 7px;
-    color: var(--muted);
+    color: var(--collection-muted);
     font-size: 11px;
 }
 
@@ -276,8 +297,8 @@
     margin-top: 17px;
     padding: 11px;
     background: transparent;
-    border: 1px solid var(--border);
-    color: var(--white);
+    border: 1px solid var(--collection-border);
+    color: var(--collection-white);
     font-size: 11px;
     font-weight: 700;
     cursor: pointer;
@@ -285,8 +306,8 @@
 }
 
 .import-button:hover {
-    background: var(--red);
-    border-color: var(--red);
+    background: var(--collection-red);
+    border-color: var(--collection-red);
 }
 
 .import-button:disabled {
@@ -295,7 +316,7 @@
 }
 
 .catalogue-section {
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--collection-border);
     padding-top: 90px;
     padding-bottom: 110px;
 }
@@ -310,16 +331,16 @@
 
 .catalogue-heading h2 {
     margin-top: 15px;
-    font-family: var(--font-display);
+    font-family: var(--font-display, 'Manrope', sans-serif);
     font-size: clamp(30px, 4vw, 44px);
     letter-spacing: -2px;
 }
 
 .catalogue-empty {
     padding: 45px 20px;
-    background: var(--surface);
-    border: 1px dashed var(--border);
-    color: var(--muted);
+    background: var(--collection-surface);
+    border: 1px dashed var(--collection-border);
+    color: var(--collection-muted);
     text-align: center;
     font-size: 13px;
 }

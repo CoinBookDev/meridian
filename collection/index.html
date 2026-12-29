@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0B0D10">
+
+    <title>Collection — Meridian</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="./css/style.css">
+    <link rel="stylesheet" href="./css/collection.css">
+</head>
+
+<body class="collection-page">
+
+<header class="navbar">
+    <a href="./" class="brand">
+        <span class="brand-symbol">M</span>
+        <span>MERIDIAN</span>
+    </a>
+
+    <nav class="nav-links">
+        <a href="./">Home</a>
+        <a href="./collection.html" class="active">Collection</a>
+        <a href="./#explore">Explore</a>
+        <a href="./#network">Network</a>
+    </nav>
+
+    <div class="nav-actions">
+        <a href="./" class="account-button">Back home</a>
+    </div>
+</header>
+
+<main class="collection-main">
+
+    <section class="collection-hero">
+        <div class="section-label">
+            <span>01</span>
+            <span>THE MERIDIAN COLLECTION</span>
+        </div>
+
+        <div class="collection-heading">
+            <div>
+                <h1>Your collection<span>.</span></h1>
+                <p>
+                    Discover films, series and games.
+                    Everything in one place.
+                </p>
+            </div>
+
+            <div class="collection-count">
+                <strong id="collectionCount">—</strong>
+                <span>CATALOGUED TITLES</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="collection-workspace">
+
+        <div class="collection-tabs" role="tablist">
+            <button class="collection-tab active" data-type="all">Everything</button>
+            <button class="collection-tab" data-type="film">Films</button>
+            <button class="collection-tab" data-type="series">Series</button>
+            <button class="collection-tab" data-type="game">Games</button>
+        </div>
+
+        <div class="collection-toolbar">
+            <div class="collection-search">
+                <span>⌕</span>
+                <input
+                    id="searchInput"
+                    type="search"
+                    placeholder="Search the Meridian collection..."
+                    autocomplete="off"
+                >
+                <button id="searchButton">Search</button>
+            </div>
+
+            <div class="collection-toolbar-note">
+                SEARCH ACROSS THREE PROVIDERS
+            </div>
+        </div>
+
+        <div class="collection-status" id="statusMessage" aria-live="polite">
+            Search for something to get started.
+        </div>
+
+        <div class="provider-label">
+            <span>SEARCH RESULTS</span>
+            <span id="resultCount">0 RESULTS</span>
+        </div>
+
+        <div class="collection-grid" id="searchResults"></div>
+
+    </section>
+
+    <section class="catalogue-section">
+        <div class="catalogue-heading">
+            <div>
+                <div class="section-label">
+                    <span>02</span>
+                    <span>YOUR DATABASE</span>
+                </div>
+                <h2>Already discovered.</h2>
+            </div>
+
+            <button id="refreshCatalogue" class="refresh-button">
+                Refresh catalogue ↻
+            </button>
+        </div>
+
+        <div class="collection-grid" id="catalogueResults"></div>
+        <div class="catalogue-empty" id="catalogueEmpty">
+            Your Meridian collection is waiting for its first entries.
+        </div>
+    </section>
+
+</main>
+
+<footer class="footer">
+    <div class="footer-bottom">
+        <span>© 2026 THE MERIDIAN PROJECT</span>
+        <span>BUILT FOR THE CURIOUS.</span>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./js/supabase.js"></script>
+<script src="./js/collection.js"></script>
+
+</body>
+</html>

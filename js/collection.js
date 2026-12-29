@@ -1,3 +1,4 @@
+
 /* =========================================
    MERIDIAN
    COLLECTION ENGINE
@@ -7,19 +8,62 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const db = window.meridianSupabase;
 
-    const searchInput = document.getElementById("searchInput");
-    const searchButton = document.getElementById("searchButton");
-    const searchResults = document.getElementById("searchResults");
-    const catalogueResults = document.getElementById("catalogueResults");
-    const catalogueEmpty = document.getElementById("catalogueEmpty");
-    const statusMessage = document.getElementById("statusMessage");
-    const resultCount = document.getElementById("resultCount");
-    const collectionCount = document.getElementById("collectionCount");
-    const refreshButton = document.getElementById("refreshCatalogue");
-    const tabs = document.querySelectorAll(".collection-tab");
+    const elements = {
+        searchInput: document.getElementById("searchInput"),
+        searchButton: document.getElementById("searchButton"),
+        searchResults: document.getElementById("searchResults"),
+        catalogueResults: document.getElementById("catalogueResults"),
+        catalogueEmpty: document.getElementById("catalogueEmpty"),
+        statusMessage: document.getElementById("statusMessage"),
+        resultCount: document.getElementById("resultCount"),
+        collectionCount: document.getElementById("collectionCount"),
+        refreshButton: document.getElementById("refreshCatalogue"),
+        tabs: document.querySelectorAll(".collection-tab")
+    };
+
+    const {
+        searchInput,
+        searchButton,
+        searchResults,
+        catalogueResults,
+        catalogueEmpty,
+        statusMessage,
+        resultCount,
+        collectionCount,
+        refreshButton,
+        tabs
+    } = elements;
+
+    if (!db) {
+        console.error("Meridian Supabase client is missing.");
+
+        statusMessage.textContent =
+            "Supabase failed to initialize. Check js/supabase.js.";
+
+        statusMessage.classList.add("error");
+        return;
+    }
+
+    const requiredElements = [
+        searchInput,
+        searchButton,
+        searchResults,
+        catalogueResults,
+        catalogueEmpty,
+        statusMessage,
+        resultCount,
+        collectionCount,
+        refreshButton
+    ];
+
+    if (requiredElements.some(element => !element)) {
+        console.error("Collection HTML is missing required elements.");
+        return;
+    }
 
     let activeType = "all";
     let results = [];
+    let searchVersion = 0;
 
     const FUNCTIONS = {
         omdb: "meridian-search-omdb",
@@ -55,7 +99,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (provider === "omdb") {
             return {
-                provider: "omdb",
+                provider,
                 provider_id: item.imdbID,
                 title: item.Title,
                 type: item.Type === "series" ? "series" : "film",
@@ -67,7 +111,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (provider === "tvmaze") {
             return {
-                provider: "tvmaze",
+                provider,
                 provider_id: item.provider_id ?? item.id,
                 title: item.title ?? item.name,
                 type: "series",
@@ -78,7 +122,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         return {
-            provider: "rawg",
+            provider,
             provider_id: item.provider_id ?? item.id,
             title: item.title ?? item.name,
             type: "game",
@@ -90,19 +134,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
     async function searchProvider(provider, query, type) {
 
-        let functionName = FUNCTIONS[provider];
-        let body = { query };
+        const body = { query };
 
         if (provider === "omdb") {
             body.type = type === "series" ? "series" : "movie";
         }
 
-        const { data, error } = await db.functions.invoke(functionName, {
-            body
-        });
+        const { data, error } = await db.functions.invoke(
+            FUNCTIONS[provider],
+            { body }
+        );
 
         if (error) {
-            throw new Error(`${provider.toUpperCase()}: ${error.message}`);
+            throw new Error(error.message);
         }
 
         return getResults(data)
@@ -120,10 +164,13 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
+        const currentSearch = ++searchVersion;
+
         searchButton.disabled = true;
         searchResults.innerHTML = "";
         results = [];
 
+        resultCount.textContent = "SEARCHING...";
         setStatus("Searching OMDb, TVmaze and RAWG...");
 
         try {
@@ -136,18 +183,23 @@ document.addEventListener("DOMContentLoaded", () => {
                 )
             );
 
-            let errors = [];
+            if (currentSearch !== searchVersion) return;
+
+            const errors = [];
 
             responses.forEach((response, index) => {
+
                 if (response.status === "fulfilled") {
                     results.push(...response.value);
                 } else {
                     errors.push(providers[index]);
-                    console.error(response.reason);
+                    console.error(
+                        `${providers[index]} search failed:`,
+                        response.reason
+                    );
                 }
             });
 
-            // Remove duplicate provider results.
             const unique = new Map();
 
             results.forEach(item => {
@@ -164,7 +216,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (results.length) {
                 setStatus(
                     errors.length
-                        ? `Found ${results.length} results. Some providers could not be reached.`
+                        ? `Found ${results.length} results. Some providers failed.`
                         : `Found ${results.length} results across Meridian's providers.`
                 );
             } else {
@@ -177,10 +229,13 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
         } catch (error) {
-            console.error(error);
+            console.error("Search failed:", error);
             setStatus(error.message || "Search failed.", true);
+
         } finally {
-            searchButton.disabled = false;
+            if (currentSearch === searchVersion) {
+                searchButton.disabled = false;
+            }
         }
     }
 
@@ -195,22 +250,30 @@ document.addEventListener("DOMContentLoaded", () => {
 
         searchResults.innerHTML = results.map((item, index) => {
 
-            const poster = item.poster &&
-                item.poster !== "N/A"
+            const poster = item.poster && item.poster !== "N/A"
                 ? `<img src="${escapeHTML(item.poster)}" alt="" loading="lazy">`
                 : `<div class="poster-placeholder">M</div>`;
 
             return `
                 <article class="media-card">
+
                     <div class="media-poster">
                         ${poster}
-                        <span class="media-type">${escapeHTML(item.type)}</span>
+                        <span class="media-type">
+                            ${escapeHTML(item.type)}
+                        </span>
                     </div>
 
                     <div class="media-card-content">
-                        <span class="media-provider">${escapeHTML(item.provider)}</span>
+                        <span class="media-provider">
+                            ${escapeHTML(item.provider)}
+                        </span>
+
                         <h3>${escapeHTML(item.title)}</h3>
-                        <p>${escapeHTML(item.year || "Release date unavailable")}</p>
+
+                        <p>
+                            ${escapeHTML(item.year || "Release date unavailable")}
+                        </p>
 
                         <button
                             class="import-button"
@@ -219,6 +282,7 @@ document.addEventListener("DOMContentLoaded", () => {
                             Import to Meridian +
                         </button>
                     </div>
+
                 </article>
             `;
         }).join("");
@@ -263,17 +327,16 @@ document.addEventListener("DOMContentLoaded", () => {
             );
 
             if (error) {
-
-                let details = error.message;
+                let message = error.message;
 
                 if (error.context) {
                     try {
-                        const response = await error.context.json();
-                        details = response.error || response.message || details;
+                        const details = await error.context.json();
+                        message = details.error || details.message || message;
                     } catch (_) {}
                 }
 
-                throw new Error(details);
+                throw new Error(message);
             }
 
             if (data?.already_imported) {
@@ -282,27 +345,33 @@ document.addEventListener("DOMContentLoaded", () => {
             } else if (data?.success) {
                 button.textContent = "Imported ✓";
                 setStatus(`${item.title} was successfully imported.`);
-                loadCatalogue();
+                await loadCatalogue();
             } else {
                 throw new Error(data?.error || "Import failed.");
             }
 
         } catch (error) {
-            console.error(error);
+            console.error("Import failed:", error);
+
             button.disabled = false;
             button.textContent = "Try again";
+
             setStatus(error.message || "Import failed.", true);
         }
     }
 
     async function loadCatalogue() {
 
+        refreshButton.disabled = true;
+        refreshButton.textContent = "Loading...";
+
         try {
 
+            // RLS controls visibility:
+            // admins can see drafts; public users see published media.
             const { data, error } = await db
                 .from("media")
-                .select("id, title, media_type, release_date, poster_url, overview")
-                .eq("status", "published")
+                .select("id, title, media_type, release_date, poster_url, overview, status")
                 .order("created_at", { ascending: false });
 
             if (error) throw error;
@@ -322,22 +391,40 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 return `
                     <article class="media-card">
+
                         <div class="media-poster">
                             ${poster}
-                            <span class="media-type">${escapeHTML(item.media_type)}</span>
+
+                            <span class="media-type">
+                                ${escapeHTML(item.media_type)}
+                            </span>
                         </div>
+
                         <div class="media-card-content">
-                            <span class="media-provider">MERIDIAN</span>
+
+                            <span class="media-provider">
+                                MERIDIAN
+                            </span>
+
                             <h3>${escapeHTML(item.title)}</h3>
-                            <p>${escapeHTML(item.release_date || "Release date unavailable")}</p>
+
+                            <p>
+                                ${escapeHTML(item.release_date || "Release date unavailable")}
+                            </p>
+
                         </div>
+
                     </article>
                 `;
             }).join("");
 
         } catch (error) {
             console.error("Catalogue loading failed:", error);
-            setStatus("Could not load the Meridian catalogue.", true);
+            setStatus("Could not load the Meridian catalogue: " + error.message, true);
+
+        } finally {
+            refreshButton.disabled = false;
+            refreshButton.textContent = "Refresh catalogue ↻";
         }
     }
 
@@ -364,5 +451,7 @@ document.addEventListener("DOMContentLoaded", () => {
     refreshButton.addEventListener("click", loadCatalogue);
 
     loadCatalogue();
+
+    console.log("Meridian Collection Engine initialized.");
 
 });

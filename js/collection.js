@@ -383,40 +383,58 @@ document.addEventListener("DOMContentLoaded", () => {
             catalogueEmpty.style.display =
                 items.length ? "none" : "block";
 
-            catalogueResults.innerHTML = items.map(item => {
 
-                const poster = item.poster_url
-                    ? `<img src="${escapeHTML(item.poster_url)}" alt="" loading="lazy">`
-                    : `<div class="poster-placeholder">M</div>`;
+catalogueResults.innerHTML = items.map(item => {
 
-                return `
-                    <article class="media-card">
+    const poster = item.poster_url
+        ? `<img src="${escapeHTML(item.poster_url)}" alt="" loading="lazy">`
+        : `<div class="poster-placeholder">M</div>`;
 
-                        <div class="media-poster">
-                            ${poster}
+    return `
+        <article class="media-card">
 
-                            <span class="media-type">
-                                ${escapeHTML(item.media_type)}
-                            </span>
-                        </div>
+            <a
+                href="./media/?id=${encodeURIComponent(item.id)}"
+                class="catalogue-media-link"
+                aria-label="View ${escapeHTML(item.title)}"
+            >
 
-                        <div class="media-card-content">
+                <div class="media-poster">
+                    ${poster}
 
-                            <span class="media-provider">
-                                MERIDIAN
-                            </span>
+                    <span class="media-type">
+                        ${escapeHTML(item.media_type)}
+                    </span>
+                </div>
 
-                            <h3>${escapeHTML(item.title)}</h3>
+                <div class="media-card-content">
 
-                            <p>
-                                ${escapeHTML(item.release_date || "Release date unavailable")}
-                            </p>
+                    <span class="media-provider">
+                        MERIDIAN
+                    </span>
 
-                        </div>
+                    <h3>${escapeHTML(item.title)}</h3>
 
-                    </article>
-                `;
-            }).join("");
+                    <p>
+                        ${escapeHTML(item.release_date || "Release date unavailable")}
+                    </p>
+
+                </div>
+
+            </a>
+
+            <a
+                href="./media/?id=${encodeURIComponent(item.id)}"
+                class="media-details-button"
+            >
+                View details →
+            </a>
+
+        </article>
+    `;
+
+}).join("");
+
 
         } catch (error) {
             console.error("Catalogue loading failed:", error);

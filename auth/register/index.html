@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0B0D10">
+    <meta name="description" content="Create your Meridian account.">
+    <title>Create account — Meridian</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="stylesheet" href="../../css/auth.css">
+</head>
+<body data-auth-page="register">
+    <header class="navbar auth-navbar">
+        <a href="../../" class="brand"><span class="brand-symbol">M</span><span>MERIDIAN</span></a>
+        <a href="../login/" class="account-button">Sign in</a>
+    </header>
+
+    <main class="auth-shell">
+        <section class="auth-panel">
+            <div class="auth-kicker"><span></span> BEGIN YOUR JOURNEY</div>
+            <h1>Make it<br><span>yours.</span></h1>
+            <p class="auth-intro">Create your Meridian account and start building your personal entertainment universe.</p>
+
+            <div class="auth-notice" id="authNotice" role="status" aria-live="polite" hidden></div>
+
+            <form id="registerForm" class="auth-form">
+                <label for="username">Username</label>
+                <input id="username" name="username" type="text" autocomplete="username" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+" placeholder="yourusername" required>
+                <small class="field-help">3–20 characters. Letters, numbers and underscores only.</small>
+
+                <label for="displayName">Display name</label>
+                <input id="displayName" name="displayName" type="text" autocomplete="nickname" maxlength="40" placeholder="How should we display your name?">
+
+                <label for="email">Email address</label>
+                <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+
+                <label for="password">Password</label>
+                <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters" required>
+
+                <button class="button-primary auth-submit" type="submit" id="authSubmit">Create account <span>↗</span></button>
+            </form>
+
+            <p class="auth-switch">Already have an account? <a href="../login/">Sign in</a></p>
+            <a class="auth-back" href="../../">← Back to Meridian</a>
+        </section>
+        <aside class="auth-aside">
+            <div class="auth-aside-mark">M</div>
+            <p>YOUR WORLD. YOUR MERIDIAN.</p>
+            <span>Track what you watch, play, rate and remember.</span>
+        </aside>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../../js/supabase.js"></script>
+    <script src="../../js/auth.js"></script>
+</body>
+</html>

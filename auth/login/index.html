@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0B0D10">
+    <meta name="description" content="Sign in to your Meridian account.">
+    <title>Sign in — Meridian</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="stylesheet" href="../../css/auth.css">
+</head>
+<body data-auth-page="login">
+    <header class="navbar auth-navbar">
+        <a href="../../" class="brand"><span class="brand-symbol">M</span><span>MERIDIAN</span></a>
+        <a href="../register/" class="account-button">Create account</a>
+    </header>
+
+    <main class="auth-shell">
+        <section class="auth-panel">
+            <div class="auth-kicker"><span></span> YOUR WORLD OF ENTERTAINMENT</div>
+            <h1>Welcome<br><span>back.</span></h1>
+            <p class="auth-intro">Sign in to continue your journey through Meridian.</p>
+
+            <div class="auth-notice" id="authNotice" role="status" aria-live="polite" hidden></div>
+
+            <form id="loginForm" class="auth-form">
+                <label for="email">Email address</label>
+                <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+
+                <div class="field-heading">
+                    <label for="password">Password</label>
+                    <a href="../reset-password/">Forgot password?</a>
+                </div>
+                <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Your password" required>
+
+                <button class="button-primary auth-submit" type="submit" id="authSubmit">Sign in <span>↗</span></button>
+            </form>
+
+            <p class="auth-switch">New to Meridian? <a href="../register/">Create an account</a></p>
+            <a class="auth-back" href="../../">← Back to Meridian</a>
+        </section>
+        <aside class="auth-aside">
+            <div class="auth-aside-mark">M</div>
+            <p>DISCOVER BEYOND.</p>
+            <span>One account. Your entire entertainment universe.</span>
+        </aside>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../../js/supabase.js"></script>
+    <script src="../../js/auth.js"></script>
+</body>
+</html>

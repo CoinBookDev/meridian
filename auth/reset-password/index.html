@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0B0D10">
+    <title>Password recovery — Meridian</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="stylesheet" href="../../css/auth.css">
+</head>
+<body data-auth-page="reset">
+    <header class="navbar auth-navbar">
+        <a href="../../" class="brand"><span class="brand-symbol">M</span><span>MERIDIAN</span></a>
+        <a href="../login/" class="account-button">Sign in</a>
+    </header>
+
+    <main class="auth-shell auth-shell-compact">
+        <section class="auth-panel">
+            <div class="auth-kicker"><span></span> ACCOUNT ACCESS</div>
+            <h1>Find your<br><span>way back.</span></h1>
+            <p class="auth-intro">We'll send you a secure link to recover access to your Meridian account.</p>
+
+            <div class="auth-notice" id="authNotice" role="status" aria-live="polite" hidden></div>
+
+            <form id="resetRequestForm" class="auth-form">
+                <label for="email">Email address</label>
+                <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+                <button class="button-primary auth-submit" type="submit" id="resetRequestSubmit">Send recovery link <span>↗</span></button>
+            </form>
+
+            <form id="newPasswordForm" class="auth-form" hidden>
+                <label for="newPassword">New password</label>
+                <input id="newPassword" name="newPassword" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters" required>
+                <button class="button-primary auth-submit" type="submit">Update password <span>↗</span></button>
+            </form>
+
+            <a class="auth-back" href="../login/">← Back to sign in</a>
+        </section>
+        <aside class="auth-aside">
+            <div class="auth-aside-mark">M</div>
+            <p>DISCOVER BEYOND.</p>
+            <span>Your stories and collections will be here when you return.</span>
+        </aside>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../../js/supabase.js"></script>
+    <script src="../../js/auth.js"></script>
+</body>
+</html>

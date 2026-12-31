@@ -106,6 +106,154 @@
 
         </section>
 
+        <!-- =====================================
+     YOUR SPECTRUM
+===================================== -->
+
+<section class="media-section spectrum-section" id="spectrumSection">
+
+    <div class="section-heading">
+        <div>
+            <span class="section-eyebrow">YOUR PERSONAL TASTE PROFILE</span>
+            <h2>Your Spectrum</h2>
+            <p>
+                Explore how you've rated the media in your collection.
+            </p>
+        </div>
+    </div>
+
+    <div class="spectrum-layout">
+
+        <div class="spectrum-visual">
+
+            <div class="spectrum-chart-header">
+                <div>
+                    <span class="spectrum-chart-label">QUALITY × ENJOYMENT</span>
+                    <h3>Your rating distribution</h3>
+                </div>
+
+                <span id="spectrumRatingCount">0 RATINGS</span>
+            </div>
+
+            <div class="spectrum-chart-container">
+
+                <div class="spectrum-y-label">
+                    ENJOYMENT
+                </div>
+
+                <div class="spectrum-chart-main">
+
+                    <div class="spectrum-y-endpoints">
+                        <span>FUN</span>
+                        <span>NOT FUN</span>
+                    </div>
+
+                    <svg
+                        id="spectrumChart"
+                        viewBox="0 0 600 400"
+                        role="img"
+                        aria-label="Your personal Quality and Enjoyment rating spectrum"
+                    >
+                        <g id="spectrumGrid"></g>
+                        <g id="spectrumPoints"></g>
+                        <g id="spectrumPreview"></g>
+                    </svg>
+
+                    <div class="spectrum-x-endpoints">
+                        <span>BAD</span>
+                        <span>GOOD</span>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="spectrum-legend">
+                <span>
+                    <i class="spectrum-dot spectrum-dot-history"></i>
+                    Previous ratings
+                </span>
+
+                <span>
+                    <i class="spectrum-dot spectrum-dot-current"></i>
+                    Current title
+                </span>
+            </div>
+
+        </div>
+
+
+        <aside class="spectrum-details">
+
+            <span class="section-eyebrow">SELECTED RATING</span>
+
+            <div id="spectrumSelected">
+
+                <h3>No rating selected</h3>
+
+                <p>
+                    Select one of your previous ratings on the graph
+                    to inspect it.
+                </p>
+
+            </div>
+
+            <div class="spectrum-editor" id="spectrumEditor">
+
+                <h3>Rate this title</h3>
+
+                <p>
+                    Click anywhere on the spectrum to place your rating.
+                </p>
+
+                <div class="spectrum-score-row">
+                    <span>Quality</span>
+                    <strong id="spectrumQualityValue">--</strong>
+                </div>
+
+                <div class="spectrum-score-row">
+                    <span>Enjoyment</span>
+                    <strong id="spectrumEnjoymentValue">--</strong>
+                </div>
+
+                <button
+                    type="button"
+                    class="account-button spectrum-save"
+                    id="saveSpectrumRating"
+                    disabled
+                >
+                    Submit Spectrum
+                </button>
+
+                <p class="spectrum-feedback" id="spectrumFeedback"></p>
+
+            </div>
+
+        </aside>
+
+    </div>
+
+
+    <div class="spectrum-history-section">
+
+        <div class="section-heading">
+            <div>
+                <span class="section-eyebrow">YOUR PREVIOUS SUBMISSIONS</span>
+                <h3>Rating history</h3>
+            </div>
+        </div>
+
+        <div id="spectrumHistory" class="spectrum-history">
+
+            <p class="spectrum-empty">
+                Your previous ratings will appear here.
+            </p>
+
+        </div>
+
+    </div>
+
+</section>
 
         <!-- PERSONAL LIBRARY -->
 

@@ -50,6 +50,24 @@ document.addEventListener("DOMContentLoaded", () => {
         platforms: document.getElementById("mediaPlatforms"),
         peopleSection: document.getElementById("peopleSection"),
         people: document.getElementById("mediaPeople")
+
+       spectrumSection: document.getElementById("spectrumSection"),
+         spectrumChart: document.getElementById("spectrumChart"),
+         spectrumGrid: document.getElementById("spectrumGrid"),
+         spectrumPoints: document.getElementById("spectrumPoints"),
+         spectrumPreview: document.getElementById("spectrumPreview"),
+         
+         spectrumRatingCount: document.getElementById("spectrumRatingCount"),
+         spectrumSelected: document.getElementById("spectrumSelected"),
+         spectrumEditor: document.getElementById("spectrumEditor"),
+         
+         spectrumQualityValue: document.getElementById("spectrumQualityValue"),
+         spectrumEnjoymentValue: document.getElementById("spectrumEnjoymentValue"),
+         
+         spectrumSave: document.getElementById("saveSpectrumRating"),
+         spectrumFeedback: document.getElementById("spectrumFeedback"),
+         
+         spectrumHistory: document.getElementById("spectrumHistory")
     };
 
 
@@ -65,6 +83,9 @@ document.addEventListener("DOMContentLoaded", () => {
     let libraryEntry = null;
     let currentMediaId = mediaId ? Number(mediaId) : null;
     let externalMedia = false;
+   let spectrumRatings = [];
+let spectrumDraft = null;
+let selectedSpectrumRating = null;
 
 
     /* =====================================
@@ -1030,7 +1051,509 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
     }
+/* =====================================
+   YOUR SPECTRUM
+===================================== */
 
+const SPECTRUM = {
+    width: 600,
+    height: 400,
+    padding: 20
+};
+
+
+function spectrumCoordinates(quality, enjoyment) {
+
+    const x = SPECTRUM.padding +
+        (quality / 100) *
+        (SPECTRUM.width - SPECTRUM.padding * 2);
+
+    const y = SPECTRUM.height - SPECTRUM.padding -
+        (enjoyment / 100) *
+        (SPECTRUM.height - SPECTRUM.padding * 2);
+
+    return { x, y };
+
+}
+
+
+function initializeSpectrumGrid() {
+
+    const lines = [];
+
+    for (let i = 0; i <= 4; i++) {
+
+        const x = 20 + i * 140;
+        const y = 20 + i * 90;
+
+        lines.push(`
+            <line
+                x1="${x}"
+                y1="20"
+                x2="${x}"
+                y2="380"
+                class="spectrum-grid-line"
+            />
+        `);
+
+        lines.push(`
+            <line
+                x1="20"
+                y1="${y}"
+                x2="580"
+                y2="${y}"
+                class="spectrum-grid-line"
+            />
+        `);
+
+    }
+
+    elements.spectrumGrid.innerHTML = lines.join("");
+
+}
+
+
+function renderSpectrumPoints() {
+
+    const points = spectrumRatings.map(rating => {
+
+        const position = spectrumCoordinates(
+            rating.quality,
+            rating.enjoyment
+        );
+
+        const isCurrent =
+            Number(rating.media_id) === Number(currentMediaId);
+
+        return `
+            <circle
+                cx="${position.x}"
+                cy="${position.y}"
+                r="${isCurrent ? 9 : 6}"
+                class="${isCurrent
+                    ? "spectrum-point spectrum-point-current"
+                    : "spectrum-point"}"
+                data-rating-id="${rating.id}"
+                tabindex="0"
+                role="button"
+                aria-label="${escapeHTML(rating.media?.title || "Rated media")}"
+            >
+                <title>
+                    ${escapeHTML(rating.media?.title || "Rated media")}
+                    | Quality: ${rating.quality}
+                    | Enjoyment: ${rating.enjoyment}
+                </title>
+            </circle>
+        `;
+
+    });
+
+    elements.spectrumPoints.innerHTML = points.join("");
+
+    elements.spectrumRatingCount.textContent =
+        `${spectrumRatings.length} RATINGS`;
+
+    elements.spectrumPoints
+        .querySelectorAll("[data-rating-id]")
+        .forEach(point => {
+
+            const selectPoint = () => {
+
+                const rating = spectrumRatings.find(item =>
+                    String(item.id) === point.dataset.ratingId
+                );
+
+                if (rating) {
+                    selectSpectrumRating(rating);
+                }
+
+            };
+
+            point.addEventListener("click", selectPoint);
+
+            point.addEventListener("keydown", event => {
+
+                if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    selectPoint();
+                }
+
+            });
+
+        });
+
+}
+
+
+function renderSpectrumHistory() {
+
+    if (!spectrumRatings.length) {
+
+        elements.spectrumHistory.innerHTML = `
+            <p class="spectrum-empty">
+                You haven't submitted any Spectrum ratings yet.
+            </p>
+        `;
+
+        return;
+
+    }
+
+    elements.spectrumHistory.innerHTML = spectrumRatings
+        .map(rating => {
+
+            const isCurrent =
+                Number(rating.media_id) === Number(currentMediaId);
+
+            const title = rating.media?.title || "Unknown title";
+
+            return `
+                <button
+                    type="button"
+                    class="spectrum-history-item ${isCurrent ? "is-current" : ""}"
+                    data-rating-id="${rating.id}"
+                >
+
+                    <span class="spectrum-history-title">
+                        ${escapeHTML(title)}
+                        ${isCurrent ? '<span class="spectrum-current-label">CURRENT</span>' : ""}
+                    </span>
+
+                    <span class="spectrum-history-type">
+                        ${escapeHTML(rating.media?.media_type || "MEDIA")}
+                    </span>
+
+                    <span class="spectrum-history-scores">
+                        Q ${rating.quality}
+                        <span>·</span>
+                        E ${rating.enjoyment}
+                    </span>
+
+                    <span class="spectrum-history-date">
+                        ${escapeHTML(formatDate(rating.updated_at))}
+                    </span>
+
+                </button>
+            `;
+
+        }).join("");
+
+    elements.spectrumHistory
+        .querySelectorAll("[data-rating-id]")
+        .forEach(button => {
+
+            button.addEventListener("click", () => {
+
+                const rating = spectrumRatings.find(item =>
+                    String(item.id) === button.dataset.ratingId
+                );
+
+                if (rating) {
+                    selectSpectrumRating(rating);
+                }
+
+            });
+
+        });
+
+}
+
+
+function selectSpectrumRating(rating) {
+
+    selectedSpectrumRating = rating;
+    spectrumDraft = null;
+
+    elements.spectrumPreview.innerHTML = "";
+
+    elements.spectrumSelected.innerHTML = `
+
+        <h3>${escapeHTML(rating.media?.title || "Unknown title")}</h3>
+
+        <p>
+            ${escapeHTML(rating.media?.media_type || "MEDIA")}
+        </p>
+
+        <div class="spectrum-selected-scores">
+
+            <div>
+                <span>QUALITY</span>
+                <strong>${rating.quality}/100</strong>
+            </div>
+
+            <div>
+                <span>ENJOYMENT</span>
+                <strong>${rating.enjoyment}/100</strong>
+            </div>
+
+        </div>
+
+        <p>
+            Last updated ${escapeHTML(formatDate(rating.updated_at))}
+        </p>
+
+    `;
+
+    if (Number(rating.media_id) === Number(currentMediaId)) {
+
+        elements.spectrumQualityValue.textContent = rating.quality;
+        elements.spectrumEnjoymentValue.textContent = rating.enjoyment;
+
+        elements.spectrumSave.textContent = "Update Spectrum";
+        elements.spectrumSave.disabled = false;
+
+        spectrumDraft = {
+            quality: rating.quality,
+            enjoyment: rating.enjoyment
+        };
+
+    } else {
+
+        elements.spectrumSave.disabled = true;
+
+        elements.spectrumFeedback.textContent =
+            "Open this title to edit its rating.";
+
+    }
+
+    renderSpectrumPoints();
+
+}
+
+
+function renderSpectrumPreview() {
+
+    if (!spectrumDraft) {
+        elements.spectrumPreview.innerHTML = "";
+        return;
+    }
+
+    const position = spectrumCoordinates(
+        spectrumDraft.quality,
+        spectrumDraft.enjoyment
+    );
+
+    elements.spectrumPreview.innerHTML = `
+
+        <circle
+            cx="${position.x}"
+            cy="${position.y}"
+            r="13"
+            class="spectrum-point-preview"
+        />
+
+    `;
+
+    elements.spectrumQualityValue.textContent =
+        spectrumDraft.quality;
+
+    elements.spectrumEnjoymentValue.textContent =
+        spectrumDraft.enjoyment;
+
+    elements.spectrumSave.disabled = false;
+
+    elements.spectrumSave.textContent =
+        selectedSpectrumRating
+            ? "Update Spectrum"
+            : "Submit Spectrum";
+
+}
+
+
+function handleSpectrumClick(event) {
+
+    if (!currentUser || externalMedia || !currentMediaId) {
+        return;
+    }
+
+    const svg = elements.spectrumChart;
+    const rect = svg.getBoundingClientRect();
+
+    const scaleX = SPECTRUM.width / rect.width;
+    const scaleY = SPECTRUM.height / rect.height;
+
+    const x = (event.clientX - rect.left) * scaleX;
+    const y = (event.clientY - rect.top) * scaleY;
+
+    const usableWidth =
+        SPECTRUM.width - SPECTRUM.padding * 2;
+
+    const usableHeight =
+        SPECTRUM.height - SPECTRUM.padding * 2;
+
+    const quality = Math.round(
+        Math.max(0, Math.min(100,
+            ((x - SPECTRUM.padding) / usableWidth) * 100
+        ))
+    );
+
+    const enjoyment = Math.round(
+        Math.max(0, Math.min(100,
+            (1 - (y - SPECTRUM.padding) / usableHeight) * 100
+        ))
+    );
+
+    spectrumDraft = { quality, enjoyment };
+
+    elements.spectrumFeedback.textContent = "";
+
+    renderSpectrumPreview();
+
+}
+
+
+async function loadSpectrumHistory() {
+
+    if (!currentUser) {
+
+        elements.spectrumSelected.innerHTML = `
+            <h3>Sign in to use Your Spectrum</h3>
+            <p>Your personal rating history is available to signed-in users.</p>
+        `;
+
+        elements.spectrumSave.disabled = true;
+
+        return;
+
+    }
+
+    const { data: ratings, error } = await db
+        .from("media_spectrum_ratings")
+        .select("*")
+        .eq("user_id", currentUser.id)
+        .order("updated_at", { ascending: false });
+
+    if (error) throw error;
+
+    const mediaIds = [...new Set(
+        ratings.map(rating => rating.media_id)
+    )];
+
+    let mediaRecords = [];
+
+    if (mediaIds.length) {
+
+        const { data, error: mediaError } = await db
+            .from("media")
+            .select("id, title, media_type, poster_url")
+            .in("id", mediaIds);
+
+        if (mediaError) throw mediaError;
+
+        mediaRecords = data || [];
+
+    }
+
+    const mediaMap = new Map(
+        mediaRecords.map(media => [
+            String(media.id),
+            media
+        ])
+    );
+
+    spectrumRatings = ratings.map(rating => ({
+        ...rating,
+        media: mediaMap.get(String(rating.media_id)) || null
+    }));
+
+    renderSpectrumPoints();
+    renderSpectrumHistory();
+
+    const currentRating = spectrumRatings.find(rating =>
+        Number(rating.media_id) === Number(currentMediaId)
+    );
+
+    if (currentRating) {
+
+        selectSpectrumRating(currentRating);
+
+    } else {
+
+        elements.spectrumSelected.innerHTML = `
+            <h3>${escapeHTML(currentMedia?.title || "Current title")}</h3>
+            <p>You haven't rated this title yet. Click the spectrum to place your rating.</p>
+        `;
+
+        spectrumDraft = null;
+
+        elements.spectrumQualityValue.textContent = "--";
+        elements.spectrumEnjoymentValue.textContent = "--";
+
+        elements.spectrumSave.textContent = "Submit Spectrum";
+        elements.spectrumSave.disabled = true;
+
+    }
+
+}
+
+
+async function saveSpectrumRating() {
+
+    if (!currentUser || !currentMediaId || !spectrumDraft) {
+        return;
+    }
+
+    elements.spectrumSave.disabled = true;
+    elements.spectrumSave.textContent = "Saving...";
+
+    try {
+
+        const payload = {
+            user_id: currentUser.id,
+            media_id: currentMediaId,
+            quality: spectrumDraft.quality,
+            enjoyment: spectrumDraft.enjoyment
+        };
+
+        const { error } = await db
+            .from("media_spectrum_ratings")
+            .upsert(payload, {
+                onConflict: "user_id,media_id"
+            });
+
+        if (error) throw error;
+
+        elements.spectrumFeedback.textContent =
+            "Your Spectrum rating has been saved.";
+
+        await loadSpectrumHistory();
+
+    } catch (error) {
+
+        console.error("Spectrum rating failed:", error);
+
+        elements.spectrumFeedback.textContent =
+            error.message || "Could not save your rating.";
+
+    } finally {
+
+        elements.spectrumSave.disabled = false;
+
+        elements.spectrumSave.textContent =
+            "Update Spectrum";
+
+    }
+
+}
+
+
+function initializeSpectrum() {
+
+    if (!elements.spectrumSection) return;
+
+    initializeSpectrumGrid();
+
+    elements.spectrumChart.addEventListener(
+        "click",
+        handleSpectrumClick
+    );
+
+    elements.spectrumSave.addEventListener(
+        "click",
+        saveSpectrumRating
+    );
+
+}
 
     /* =====================================
        INITIALIZATION
@@ -1125,9 +1648,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
             // Only imported titles have personal library entries.
-            if (!externalMedia) {
-                await loadPersonalLibrary();
-            }
+if (!externalMedia) {
+    await loadPersonalLibrary();
+
+    initializeSpectrum();
+
+    await loadSpectrumHistory();
+}
 
             elements.loading.hidden = true;
             elements.error.hidden = true;

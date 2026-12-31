@@ -72,7 +72,6 @@
 
         <!-- PROFILE -->
         <section class="profile-strip">
-
             <div class="profile-identity">
                 <div class="profile-avatar" id="profileAvatar">
                     <span id="avatarInitials">M</span>
@@ -90,7 +89,6 @@
             <a id="publicProfileLink" class="text-link" href="../profile/">
                 View public profile ↗
             </a>
-
         </section>
 
         <!-- FAVOURITES -->
@@ -110,7 +108,7 @@
 
             <div class="favourites-pyramid">
 
-                <button class="favourite-slot favourite-one" data-position="1">
+                <button class="favourite-slot favourite-one" data-position="1" type="button">
                     <span class="slot-number">01</span>
                     <span class="slot-plus">+</span>
                     <span class="slot-label">NUMBER ONE</span>
@@ -118,13 +116,13 @@
 
                 <div class="pyramid-row pyramid-row-two">
 
-                    <button class="favourite-slot" data-position="2">
+                    <button class="favourite-slot" data-position="2" type="button">
                         <span class="slot-number">02</span>
                         <span class="slot-plus">+</span>
                         <span class="slot-label">FAVOURITE</span>
                     </button>
 
-                    <button class="favourite-slot" data-position="3">
+                    <button class="favourite-slot" data-position="3" type="button">
                         <span class="slot-number">03</span>
                         <span class="slot-plus">+</span>
                         <span class="slot-label">FAVOURITE</span>
@@ -134,19 +132,19 @@
 
                 <div class="pyramid-row pyramid-row-three">
 
-                    <button class="favourite-slot" data-position="4">
+                    <button class="favourite-slot" data-position="4" type="button">
                         <span class="slot-number">04</span>
                         <span class="slot-plus">+</span>
                         <span class="slot-label">FAVOURITE</span>
                     </button>
 
-                    <button class="favourite-slot" data-position="5">
+                    <button class="favourite-slot" data-position="5" type="button">
                         <span class="slot-number">05</span>
                         <span class="slot-plus">+</span>
                         <span class="slot-label">FAVOURITE</span>
                     </button>
 
-                    <button class="favourite-slot" data-position="6">
+                    <button class="favourite-slot" data-position="6" type="button">
                         <span class="slot-number">06</span>
                         <span class="slot-plus">+</span>
                         <span class="slot-label">FAVOURITE</span>
@@ -159,6 +157,63 @@
             <p class="pyramid-note" id="pyramidNote">
                 Your favourites will appear here once you start adding them.
             </p>
+
+        </section>
+
+        <!-- PERSONAL SPECTRUM -->
+        <section class="dashboard-section personal-spectrum-section">
+
+            <div class="section-heading">
+                <div>
+                    <span class="section-kicker">YOUR PERSONAL TASTE PROFILE</span>
+                    <h2>Your Spectrum</h2>
+                    <p>
+                        Every title you've rated, mapped by quality and enjoyment.
+                    </p>
+                </div>
+
+                <div class="spectrum-total">
+                    <strong id="spectrumPointCount">0 titles</strong>
+                    <span>rated</span>
+                </div>
+            </div>
+
+            <div class="personal-spectrum-card">
+
+                <div class="spectrum-toolbar">
+                    <div>
+                        <span class="spectrum-toolbar-label">YOUR RATINGS</span>
+                        <p>Each point represents one title in your collection.</p>
+                    </div>
+
+                    <div class="spectrum-filter-control">
+                        <label for="spectrumFilter">Media type</label>
+                        <select id="spectrumFilter">
+                            <option value="all">All media</option>
+                            <option value="film">Films</option>
+                            <option value="series">Series</option>
+                            <option value="game">Games</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="personalSpectrumChart" class="personal-spectrum-chart">
+                    <div class="empty-state">
+                        Your personal Spectrum will appear here.
+                    </div>
+                </div>
+
+                <div class="spectrum-legend">
+                    <span><i></i> Your rated titles</span>
+                    <span>Quality →</span>
+                    <span>Enjoyment ↑</span>
+                </div>
+
+                <div id="spectrumPointDetails" class="spectrum-point-details" aria-live="polite">
+                    Select a point to inspect a rating.
+                </div>
+
+            </div>
 
         </section>
 
@@ -199,7 +254,7 @@
                 <article class="stat-card">
                     <span class="stat-label">RATINGS GIVEN</span>
                     <strong id="statRatings">—</strong>
-                    <span class="stat-foot">Your personal ratings</span>
+                    <span class="stat-foot">Your Spectrum ratings</span>
                 </article>
 
                 <article class="stat-card">
@@ -216,99 +271,124 @@
 
             </div>
 
-            
-<div class="deep-stats">
+            <!-- DEEP STATISTICS -->
+            <div class="deep-stats">
 
-    <div class="deep-stat-card">
-        <span class="section-kicker">YOUR RATINGS</span>
-        <h3>Quality vs enjoyment</h3>
-        <div id="ratingSummary" class="rating-summary">
-            Your rating patterns will appear here.
-        </div>
-    </div>
+                <div class="deep-stat-card">
+                    <span class="section-kicker">YOUR RATINGS</span>
+                    <h3>Quality vs enjoyment</h3>
+                    <div id="ratingSummary" class="rating-summary">
+                        Your rating patterns will appear here.
+                    </div>
+                </div>
 
-    <div class="deep-stat-card">
-        <span class="section-kicker">YOUR TASTE</span>
-        <h3>Top genres</h3>
-        <div id="genreStatistics" class="genre-statistics">
-            Add and rate media to discover your preferences.
-        </div>
-    </div>
+                <div class="deep-stat-card">
+                    <span class="section-kicker">YOUR TASTE</span>
+                    <h3>Top genres</h3>
+                    <div id="genreStatistics" class="genre-statistics">
+                        Add and rate media to discover your preferences.
+                    </div>
+                </div>
 
-    <div class="deep-stat-card deep-stat-wide">
-        <span class="section-kicker">YOUR ACTIVITY</span>
-        <h3>Library activity</h3>
-        <div id="monthlyActivity" class="monthly-activity">
-            Your activity over the last six months will appear here.
-        </div>
-    </div>
+                <div class="deep-stat-card deep-stat-wide">
+                    <span class="section-kicker">YOUR ACTIVITY</span>
+                    <h3>Library activity</h3>
+                    <div id="monthlyActivity" class="monthly-activity">
+                        Your activity over the last six months will appear here.
+                    </div>
+                </div>
 
-    <div class="deep-stat-card">
-        <span class="section-kicker">RATING DISTRIBUTION</span>
-        <h3>How you rate</h3>
-        <div id="ratingDistribution" class="rating-distribution">
-            No ratings yet.
-        </div>
-    </div>
+                <div class="deep-stat-card">
+                    <span class="section-kicker">RATING DISTRIBUTION</span>
+                    <h3>How you rate</h3>
+                    <div id="ratingDistribution" class="rating-distribution">
+                        No ratings yet.
+                    </div>
+                </div>
 
-    <div class="deep-stat-card">
-        <span class="section-kicker">MEDIA BREAKDOWN</span>
-        <h3>Your completed media</h3>
-        <div id="mediaBreakdown" class="media-breakdown">
-            Your completed media will appear here.
-        </div>
-    </div>
+                <div class="deep-stat-card">
+                    <span class="section-kicker">MEDIA BREAKDOWN</span>
+                    <h3>Your completed media</h3>
+                    <div id="mediaBreakdown" class="media-breakdown">
+                        Your completed media will appear here.
+                    </div>
+                </div>
 
-</div>
+            </div>
 
-<section class="rating-workbench">
-    <div>
-        <span class="section-kicker">YOUR PERSONAL VERDICT</span>
-        <h2>Rate your discoveries</h2>
-        <p>Separate how good something is from how much you enjoyed it.</p>
-    </div>
+            <!-- SPECTRUM WORKBENCH -->
+            <section class="rating-workbench">
 
-    <label for="ratingMediaSelect">Choose something from your library</label>
-    <select id="ratingMediaSelect">
-        <option value="">Select a title...</option>
-    </select>
+                <div>
+                    <span class="section-kicker">YOUR PERSONAL VERDICT</span>
+                    <h2>Rate your discoveries</h2>
+                    <p>
+                        Separate how good something is from how much you enjoyed it.
+                    </p>
+                </div>
 
-    <div class="rating-axis">
-        <div class="rating-axis-heading">
-            <label for="qualityRating">Quality</label>
-            <strong id="qualityRatingValue">5.0 / 10</strong>
-        </div>
-        <input id="qualityRating" type="range" min="0" max="10" step="0.5" value="5">
-        <div class="rating-axis-labels">
-            <span>Bad</span>
-            <span>Excellent</span>
-        </div>
-    </div>
+                <label for="ratingMediaSelect">
+                    Choose something from your library
+                </label>
 
-    <div class="rating-axis">
-        <div class="rating-axis-heading">
-            <label for="enjoymentRating">Enjoyment</label>
-            <strong id="enjoymentRatingValue">5.0 / 10</strong>
-        </div>
-        <input id="enjoymentRating" type="range" min="0" max="10" step="0.5" value="5">
-        <div class="rating-axis-labels">
-            <span>Not fun</span>
-            <span>Incredibly fun</span>
-        </div>
-    </div>
+                <select id="ratingMediaSelect">
+                    <option value="">Select a title...</option>
+                </select>
 
-    <div class="rating-preview" id="ratingPreview">
-        Select a title to start rating.
-    </div>
+                <div class="rating-axis">
+                    <div class="rating-axis-heading">
+                        <label for="qualityRating">Quality</label>
+                        <strong id="qualityRatingValue">50 / 100</strong>
+                    </div>
 
-    <button id="saveRating" class="button-primary" type="button" disabled>
-        Save rating
-    </button>
+                    <input
+                        id="qualityRating"
+                        type="range"
+                        min="0"
+                        max="100"
+                        step="1"
+                        value="50"
+                    >
 
-    <p id="ratingSaveMessage" class="rating-save-message" aria-live="polite"></p>
-</section>
+                    <div class="rating-axis-labels">
+                        <span>Poor</span>
+                        <span>Exceptional</span>
+                    </div>
+                </div>
 
-            
+                <div class="rating-axis">
+                    <div class="rating-axis-heading">
+                        <label for="enjoymentRating">Enjoyment</label>
+                        <strong id="enjoymentRatingValue">50 / 100</strong>
+                    </div>
+
+                    <input
+                        id="enjoymentRating"
+                        type="range"
+                        min="0"
+                        max="100"
+                        step="1"
+                        value="50"
+                    >
+
+                    <div class="rating-axis-labels">
+                        <span>Not enjoyable</span>
+                        <span>Incredibly enjoyable</span>
+                    </div>
+                </div>
+
+                <div class="rating-preview" id="ratingPreview">
+                    Select a title to start rating.
+                </div>
+
+                <button id="saveRating" class="button-primary" type="button" disabled>
+                    Save Spectrum rating
+                </button>
+
+                <p id="ratingSaveMessage" class="rating-save-message" aria-live="polite"></p>
+
+            </section>
+
         </section>
 
         <!-- ACTIVITY AND LIBRARY -->
@@ -327,9 +407,6 @@
                         Your recent activity will appear here.
                     </div>
                 </div>
-
-                
-                
             </div>
 
             <aside class="library-panel">
@@ -351,41 +428,42 @@
 
         </section>
 
-        
-<div id="favouriteModal" class="favourite-modal" hidden>
-    <div class="favourite-modal-backdrop" data-close-favourites></div>
+        <!-- FAVOURITES MODAL -->
+        <div id="favouriteModal" class="favourite-modal" hidden>
+            <div class="favourite-modal-backdrop" data-close-favourites></div>
 
-    <div class="favourite-modal-panel" role="dialog" aria-modal="true" aria-labelledby="favouriteModalTitle">
-        <button class="modal-close" type="button" data-close-favourites aria-label="Close">×</button>
+            <div class="favourite-modal-panel" role="dialog" aria-modal="true" aria-labelledby="favouriteModalTitle">
+                <button class="modal-close" type="button" data-close-favourites aria-label="Close">×</button>
 
-        <span class="section-kicker">YOUR FAVOURITES</span>
-        <h2 id="favouriteModalTitle">Choose a film</h2>
-        <p id="favouriteModalDescription">Find a film in the Meridian catalogue.</p>
+                <span class="section-kicker">YOUR FAVOURITES</span>
+                <h2 id="favouriteModalTitle">Choose a film</h2>
+                <p id="favouriteModalDescription">
+                    Find a film in the Meridian catalogue.
+                </p>
 
-        <input
-            id="favouriteSearch"
-            type="search"
-            placeholder="Search films..."
-            autocomplete="off"
-        >
+                <input
+                    id="favouriteSearch"
+                    type="search"
+                    placeholder="Search films..."
+                    autocomplete="off"
+                >
 
-        <div id="favouriteSearchResults" class="favourite-search-results">
-            <p class="empty-state">Start typing to search the catalogue.</p>
+                <div id="favouriteSearchResults" class="favourite-search-results">
+                    <p class="empty-state">Start typing to search the catalogue.</p>
+                </div>
+
+                <button id="removeFavourite" class="remove-favourite" type="button" hidden>
+                    Remove from pyramid
+                </button>
+            </div>
         </div>
 
-        <button id="removeFavourite" class="remove-favourite" type="button" hidden>
-            Remove from pyramid
-        </button>
-    </div>
-</div>
-
-        
     </div>
 </main>
 
 <footer class="dashboard-footer">
-    <span>THE MERIDIAN PROJECT</span>
-    <span>Discover. Explore. Connect.</span>
+    <span>© 2026 THE MERIDIAN PROJECT</span>
+    <span>Built for the Curious.</span>
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>

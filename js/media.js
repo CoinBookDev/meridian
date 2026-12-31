@@ -229,128 +229,89 @@ let selectedSpectrumRating = null;
        EXTERNAL PROVIDER SEARCH
     ===================================== */
 
-    async function fetchExternalMedia() {
 
-        if (!SEARCH_FUNCTIONS[provider]) {
-            throw new Error("Unsupported media provider.");
-        }
+async function fetchExternalMedia() {
 
-        if (!externalId) {
-            throw new Error("The external media ID is missing.");
-        }
+    if (!SEARCH_FUNCTIONS[provider]) {
+        throw new Error("Unsupported media provider.");
+    }
 
-        let query = externalId;
+    if (!externalId) {
+        throw new Error("The external media ID is missing.");
+    }
 
-        // OMDb searches by title, not IMDb ID.
-        // The discovery page supplies the ID, so use its title
-        // from the matching featured entry when available.
-        if (provider === "omdb") {
+    const query = provider === "omdb"
+        ? (params.get("title") || externalId)
+        : (params.get("title") || externalId);
 
-            const featuredTitles = {
-                "tt1375666": "Inception",
-                "tt0816692": "Interstellar",
-                "tt0468569": "The Dark Knight",
-                "tt4154796": "Avengers Endgame",
-                "tt0133093": "The Matrix",
-                "tt15239678": "Dune Part Two",
-                "tt15398776": "Oppenheimer",
-                "tt10872600": "Spider-Man No Way Home"
-            };
-
-            query = featuredTitles[externalId] || params.get("title") || externalId;
-
-        }
-
-
-        const { data, error } = await db.functions.invoke(
-            SEARCH_FUNCTIONS[provider],
-            {
-                body: {
-                    query,
-                    type: "movie"
-                }
+    const { data, error } = await db.functions.invoke(
+        SEARCH_FUNCTIONS[provider],
+        {
+            body: {
+                query,
+                type: params.get("type") || "movie"
             }
+        }
+    );
+
+    if (error) {
+        console.error(`${provider} search failed:`, error);
+        throw new Error(
+            `Could not retrieve information from ${provider.toUpperCase()}.`
+        );
+    }
+
+    let items = [];
+
+    if (provider === "omdb") {
+        items = Array.isArray(data?.Search) ? data.Search : [];
+    } else {
+        items = Array.isArray(data?.results)
+            ? data.results
+            : Array.isArray(data)
+                ? data
+                : [];
+    }
+
+    const result = items.find(item => {
+
+        const id = String(
+            provider === "omdb"
+                ? item.imdbID
+                : item.provider_id ?? item.id
         );
 
-        if (error) throw error;
+        return id === String(externalId);
 
+    });
 
-        let result = null;
+    if (!result) {
+        console.error("External result not found.", {
+            provider,
+            externalId,
+            query,
+            response: data
+        });
 
-
-        if (provider === "omdb") {
-
-            const items = data?.Search || [];
-
-            result = items.find(item =>
-                item.imdbID === externalId
-            );
-
-            if (!result && items.length === 1) {
-                result = items[0];
-            }
-
-            if (!result) {
-                throw new Error(
-                    "This film could not be found through OMDb."
-                );
-            }
-
-            return normalizeOMDb(result);
-
-        }
-
-
-        if (provider === "tvmaze") {
-
-            const items = Array.isArray(data)
-                ? data
-                : data?.results || [];
-
-            result = items.find(item =>
-                String(item.provider_id ?? item.id) === externalId
-            );
-
-            if (!result && items.length === 1) {
-                result = items[0];
-            }
-
-            if (!result) {
-                throw new Error(
-                    "This series could not be found through TVmaze."
-                );
-            }
-
-            return normalizeTVmaze(result);
-
-        }
-
-
-        if (provider === "rawg") {
-
-            const items = Array.isArray(data)
-                ? data
-                : data?.results || [];
-
-            result = items.find(item =>
-                String(item.provider_id ?? item.id) === externalId
-            );
-
-            if (!result && items.length === 1) {
-                result = items[0];
-            }
-
-            if (!result) {
-                throw new Error(
-                    "This game could not be found through RAWG."
-                );
-            }
-
-            return normalizeRAWG(result);
-
-        }
-
+        throw new Error(
+            `The requested title was not returned by ${provider.toUpperCase()}. Check the browser console for details.`
+        );
     }
+
+    if (provider === "omdb") {
+        return normalizeOMDb(result);
+    }
+
+    if (provider === "tvmaze") {
+        return normalizeTVmaze(result);
+    }
+
+    if (provider === "rawg") {
+        return normalizeRAWG(result);
+    }
+
+}
+
 
 
     function normalizeOMDb(item) {

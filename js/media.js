@@ -37,7 +37,6 @@ document.addEventListener("DOMContentLoaded", () => {
         personalControls: document.getElementById("personalControls"),
 
         status: document.getElementById("mediaStatus"),
-        rating: document.getElementById("personalRating"),
         review: document.getElementById("personalReview"),
         startedAt: document.getElementById("startedAt"),
         completedAt: document.getElementById("completedAt"),
@@ -850,7 +849,15 @@ async function fetchExternalMedia() {
 
         const { data, error } = await db
             .from("user_media")
-            .select("*")
+            .select(`
+                      user_id,
+                      media_id,
+                      status,
+                      review,
+                      started_at,
+                      completed_at,
+                      updated_at
+                  `)
             .eq("user_id", currentUser.id)
             .eq("media_id", currentMediaId)
             .maybeSingle();
@@ -862,8 +869,6 @@ async function fetchExternalMedia() {
         if (libraryEntry) {
 
             elements.status.value = libraryEntry.status;
-            elements.rating.value =
-                libraryEntry.personal_rating ?? "";
 
             elements.review.value =
                 libraryEntry.review ?? "";
@@ -895,58 +900,38 @@ async function fetchExternalMedia() {
     }
 
 
-    async function saveToLibrary() {
 
-        if (!currentUser) {
-            throw new Error("Please sign in first.");
-        }
+async function saveToLibrary() {
 
-        const ratingValue = elements.rating.value.trim();
-
-        const rating = ratingValue === ""
-            ? null
-            : Number(ratingValue);
-
-        if (
-            rating !== null &&
-            (
-                !Number.isFinite(rating) ||
-                rating < 0 ||
-                rating > 10 ||
-                rating * 2 !== Math.round(rating * 2)
-            )
-        ) {
-            throw new Error(
-                "Enter a rating between 0 and 10 in increments of 0.5."
-            );
-        }
-
-        const payload = {
-            user_id: currentUser.id,
-            media_id: currentMediaId,
-            status: elements.status.value,
-            personal_rating: rating,
-            review: elements.review.value.trim() || null,
-            started_at: elements.startedAt.value || null,
-            completed_at: elements.completedAt.value || null,
-            updated_at: new Date().toISOString()
-        };
-
-        const { data, error } = await db
-            .from("user_media")
-            .upsert(payload, {
-                onConflict: "user_id,media_id"
-            })
-            .select()
-            .single();
-
-        if (error) throw error;
-
-        libraryEntry = data;
-
-        await loadPersonalLibrary();
-
+    if (!currentUser) {
+        throw new Error("Please sign in first.");
     }
+
+    const payload = {
+        user_id: currentUser.id,
+        media_id: currentMediaId,
+        status: elements.status.value,
+        review: elements.review.value.trim() || null,
+        started_at: elements.startedAt.value || null,
+        completed_at: elements.completedAt.value || null,
+        updated_at: new Date().toISOString()
+    };
+
+    const { data, error } = await db
+        .from("user_media")
+        .upsert(payload, {
+            onConflict: "user_id,media_id"
+        })
+        .select()
+        .single();
+
+    if (error) throw error;
+
+    libraryEntry = data;
+
+    await loadPersonalLibrary();
+
+}
 
 
     async function removeFromLibrary() {
@@ -968,8 +953,7 @@ async function fetchExternalMedia() {
         if (error) throw error;
 
         libraryEntry = null;
-
-        elements.rating.value = "";
+       
         elements.review.value = "";
         elements.startedAt.value = "";
         elements.completedAt.value = "";
@@ -1148,7 +1132,10 @@ function renderSpectrumPoints() {
 
             };
 
-            point.addEventListener("click", selectPoint);
+            point.addEventListener("click", event => {
+    event.stopPropagation();
+    selectPoint();
+});
 
             point.addEventListener("keydown", event => {
 
@@ -1375,6 +1362,10 @@ function handleSpectrumClick(event) {
         ))
     );
 
+selectedSpectrumRating = spectrumRatings.find(rating =>
+    Number(rating.media_id) === Number(currentMediaId)
+) || null;
+   
     spectrumDraft = { quality, enjoyment };
 
     elements.spectrumFeedback.textContent = "";
@@ -1469,6 +1460,7 @@ async function loadSpectrumHistory() {
 }
 
 
+
 async function saveSpectrumRating() {
 
     if (!currentUser || !currentMediaId || !spectrumDraft) {
@@ -1480,18 +1472,44 @@ async function saveSpectrumRating() {
 
     try {
 
-        const payload = {
-            user_id: currentUser.id,
-            media_id: currentMediaId,
-            quality: spectrumDraft.quality,
-            enjoyment: spectrumDraft.enjoyment
-        };
+        const now = new Date().toISOString();
 
-        const { error } = await db
-            .from("media_spectrum_ratings")
-            .upsert(payload, {
-                onConflict: "user_id,media_id"
-            });
+        const existingRating = spectrumRatings.find(rating =>
+            Number(rating.media_id) === Number(currentMediaId)
+        );
+
+        let error;
+
+        if (existingRating) {
+
+            const result = await db
+                .from("media_spectrum_ratings")
+                .update({
+                    quality: spectrumDraft.quality,
+                    enjoyment: spectrumDraft.enjoyment,
+                    updated_at: now
+                })
+                .eq("user_id", currentUser.id)
+                .eq("media_id", currentMediaId);
+
+            error = result.error;
+
+        } else {
+
+            const result = await db
+                .from("media_spectrum_ratings")
+                .insert({
+                    user_id: currentUser.id,
+                    media_id: currentMediaId,
+                    quality: spectrumDraft.quality,
+                    enjoyment: spectrumDraft.enjoyment,
+                    created_at: now,
+                    updated_at: now
+                });
+
+            error = result.error;
+
+        }
 
         if (error) throw error;
 
@@ -1509,12 +1527,16 @@ async function saveSpectrumRating() {
 
     } finally {
 
-        elements.spectrumSave.disabled = false;
+    elements.spectrumSave.disabled = false;
 
-        elements.spectrumSave.textContent =
-            "Update Spectrum";
+    const hasRating = spectrumRatings.some(rating =>
+        Number(rating.media_id) === Number(currentMediaId)
+    );
 
-    }
+    elements.spectrumSave.textContent =
+        hasRating ? "Update Spectrum" : "Submit Spectrum";
+
+}
 
 }
 

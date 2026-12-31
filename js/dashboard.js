@@ -499,3 +499,10 @@
     });
 
 })();
+
+/* Ensure hidden dashboard panels stay hidden.
+   This overrides display declarations on their classes. */
+
+[hidden] {
+    display: none !important;
+}

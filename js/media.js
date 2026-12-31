@@ -87,6 +87,20 @@ let spectrumDraft = null;
 let selectedSpectrumRating = null;
 
 
+
+const missingElements = Object.entries(elements)
+    .filter(([key, element]) => element === null)
+    .map(([key]) => key);
+
+if (missingElements.length > 0) {
+    console.error(
+        "MERIDIAN: Missing HTML elements:",
+        missingElements
+    );
+} else {
+    console.log("MERIDIAN: All mapped HTML elements found.");
+}
+   
     /* =====================================
        UTILITIES
     ===================================== */
@@ -104,15 +118,31 @@ let selectedSpectrumRating = null;
     }
 
 
-    function showError(message) {
 
+function showError(message) {
+
+    console.error("MERIDIAN MEDIA ERROR:", message);
+
+    if (elements.loading) {
         elements.loading.hidden = true;
-        elements.content.hidden = true;
-        elements.error.hidden = false;
-
-        elements.errorMessage.textContent = message;
-
     }
+
+    if (elements.content) {
+        elements.content.hidden = true;
+    }
+
+    if (elements.error) {
+        elements.error.hidden = false;
+    }
+
+    if (elements.errorMessage) {
+        elements.errorMessage.textContent = message;
+    } else {
+        console.error("Missing element: mediaErrorMessage");
+    }
+
+}
+
 
 
     function safeImageURL(value) {

@@ -215,6 +215,100 @@
                 </article>
 
             </div>
+
+            
+<div class="deep-stats">
+
+    <div class="deep-stat-card">
+        <span class="section-kicker">YOUR RATINGS</span>
+        <h3>Quality vs enjoyment</h3>
+        <div id="ratingSummary" class="rating-summary">
+            Your rating patterns will appear here.
+        </div>
+    </div>
+
+    <div class="deep-stat-card">
+        <span class="section-kicker">YOUR TASTE</span>
+        <h3>Top genres</h3>
+        <div id="genreStatistics" class="genre-statistics">
+            Add and rate media to discover your preferences.
+        </div>
+    </div>
+
+    <div class="deep-stat-card deep-stat-wide">
+        <span class="section-kicker">YOUR ACTIVITY</span>
+        <h3>Library activity</h3>
+        <div id="monthlyActivity" class="monthly-activity">
+            Your activity over the last six months will appear here.
+        </div>
+    </div>
+
+    <div class="deep-stat-card">
+        <span class="section-kicker">RATING DISTRIBUTION</span>
+        <h3>How you rate</h3>
+        <div id="ratingDistribution" class="rating-distribution">
+            No ratings yet.
+        </div>
+    </div>
+
+    <div class="deep-stat-card">
+        <span class="section-kicker">MEDIA BREAKDOWN</span>
+        <h3>Your completed media</h3>
+        <div id="mediaBreakdown" class="media-breakdown">
+            Your completed media will appear here.
+        </div>
+    </div>
+
+</div>
+
+<section class="rating-workbench">
+    <div>
+        <span class="section-kicker">YOUR PERSONAL VERDICT</span>
+        <h2>Rate your discoveries</h2>
+        <p>Separate how good something is from how much you enjoyed it.</p>
+    </div>
+
+    <label for="ratingMediaSelect">Choose something from your library</label>
+    <select id="ratingMediaSelect">
+        <option value="">Select a title...</option>
+    </select>
+
+    <div class="rating-axis">
+        <div class="rating-axis-heading">
+            <label for="qualityRating">Quality</label>
+            <strong id="qualityRatingValue">5.0 / 10</strong>
+        </div>
+        <input id="qualityRating" type="range" min="0" max="10" step="0.5" value="5">
+        <div class="rating-axis-labels">
+            <span>Bad</span>
+            <span>Excellent</span>
+        </div>
+    </div>
+
+    <div class="rating-axis">
+        <div class="rating-axis-heading">
+            <label for="enjoymentRating">Enjoyment</label>
+            <strong id="enjoymentRatingValue">5.0 / 10</strong>
+        </div>
+        <input id="enjoymentRating" type="range" min="0" max="10" step="0.5" value="5">
+        <div class="rating-axis-labels">
+            <span>Not fun</span>
+            <span>Incredibly fun</span>
+        </div>
+    </div>
+
+    <div class="rating-preview" id="ratingPreview">
+        Select a title to start rating.
+    </div>
+
+    <button id="saveRating" class="button-primary" type="button" disabled>
+        Save rating
+    </button>
+
+    <p id="ratingSaveMessage" class="rating-save-message" aria-live="polite"></p>
+</section>
+
+            
         </section>
 
         <!-- ACTIVITY AND LIBRARY -->
@@ -233,6 +327,9 @@
                         Your recent activity will appear here.
                     </div>
                 </div>
+
+                
+                
             </div>
 
             <aside class="library-panel">
@@ -254,6 +351,35 @@
 
         </section>
 
+        
+<div id="favouriteModal" class="favourite-modal" hidden>
+    <div class="favourite-modal-backdrop" data-close-favourites></div>
+
+    <div class="favourite-modal-panel" role="dialog" aria-modal="true" aria-labelledby="favouriteModalTitle">
+        <button class="modal-close" type="button" data-close-favourites aria-label="Close">×</button>
+
+        <span class="section-kicker">YOUR FAVOURITES</span>
+        <h2 id="favouriteModalTitle">Choose a film</h2>
+        <p id="favouriteModalDescription">Find a film in the Meridian catalogue.</p>
+
+        <input
+            id="favouriteSearch"
+            type="search"
+            placeholder="Search films..."
+            autocomplete="off"
+        >
+
+        <div id="favouriteSearchResults" class="favourite-search-results">
+            <p class="empty-state">Start typing to search the catalogue.</p>
+        </div>
+
+        <button id="removeFavourite" class="remove-favourite" type="button" hidden>
+            Remove from pyramid
+        </button>
+    </div>
+</div>
+
+        
     </div>
 </main>
 

@@ -230,6 +230,7 @@ let selectedSpectrumRating = null;
     ===================================== */
 
 
+
 async function fetchExternalMedia() {
 
     if (!SEARCH_FUNCTIONS[provider]) {
@@ -240,32 +241,59 @@ async function fetchExternalMedia() {
         throw new Error("The external media ID is missing.");
     }
 
-    const query = provider === "omdb"
-        ? (params.get("title") || externalId)
-        : (params.get("title") || externalId);
+    const query = params.get("title") || externalId;
+    let requestBody;
+
+    if (provider === "omdb") {
+        requestBody = {
+            external_id: externalId
+        };
+    } else {
+        requestBody = {
+            query,
+            type: params.get("type") || "movie"
+        };
+    }
 
     const { data, error } = await db.functions.invoke(
         SEARCH_FUNCTIONS[provider],
         {
-            body: {
-                query,
-                type: params.get("type") || "movie"
-            }
+            body: requestBody
         }
     );
 
     if (error) {
-        console.error(`${provider} search failed:`, error);
+        console.error(`${provider} lookup failed:`, error);
         throw new Error(
             `Could not retrieve information from ${provider.toUpperCase()}.`
         );
     }
 
-    let items = [];
+    console.log(`${provider.toUpperCase()} response:`, data);
 
     if (provider === "omdb") {
-        items = Array.isArray(data?.Search) ? data.Search : [];
-    } else {
+
+        if (
+            data?.Response === "False" ||
+            !data?.imdbID
+        ) {
+            throw new Error(
+                data?.Error || "OMDb did not return this IMDb title."
+            );
+        }
+
+        if (String(data.imdbID) !== String(externalId)) {
+            throw new Error(
+                "OMDb returned a different IMDb title."
+            );
+        }
+
+        return normalizeOMDb(data);
+    }
+
+    let items = [];
+
+    if (provider === "tvmaze" || provider === "rawg") {
         items = Array.isArray(data?.results)
             ? data.results
             : Array.isArray(data)
@@ -273,20 +301,12 @@ async function fetchExternalMedia() {
                 : [];
     }
 
-    const result = items.find(item => {
-
-        const id = String(
-            provider === "omdb"
-                ? item.imdbID
-                : item.provider_id ?? item.id
-        );
-
-        return id === String(externalId);
-
-    });
+    const result = items.find(item =>
+        String(item.provider_id ?? item.id) === String(externalId)
+    );
 
     if (!result) {
-        console.error("External result not found.", {
+        console.error("External result not found:", {
             provider,
             externalId,
             query,
@@ -294,12 +314,8 @@ async function fetchExternalMedia() {
         });
 
         throw new Error(
-            `The requested title was not returned by ${provider.toUpperCase()}. Check the browser console for details.`
+            `The requested title was not returned by ${provider.toUpperCase()}.`
         );
-    }
-
-    if (provider === "omdb") {
-        return normalizeOMDb(result);
     }
 
     if (provider === "tvmaze") {
@@ -310,7 +326,9 @@ async function fetchExternalMedia() {
         return normalizeRAWG(result);
     }
 
+    throw new Error("Unsupported media provider.");
 }
+
 
 
 

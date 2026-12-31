@@ -49,7 +49,7 @@ document.addEventListener("DOMContentLoaded", () => {
         platformSection: document.getElementById("platformSection"),
         platforms: document.getElementById("mediaPlatforms"),
         peopleSection: document.getElementById("peopleSection"),
-        people: document.getElementById("mediaPeople")
+        people: document.getElementById("mediaPeople"),
 
        spectrumSection: document.getElementById("spectrumSection"),
          spectrumChart: document.getElementById("spectrumChart"),
@@ -1299,7 +1299,10 @@ function selectSpectrumRating(rating) {
         elements.spectrumQualityValue.textContent = rating.quality;
         elements.spectrumEnjoymentValue.textContent = rating.enjoyment;
 
-        elements.spectrumSave.textContent = "Update Spectrum";
+        elements.spectrumSave.textContent =
+    selectedSpectrumRating
+        ? "Update Spectrum"
+        : "Submit Spectrum";
         elements.spectrumSave.disabled = false;
 
         spectrumDraft = {
@@ -1539,7 +1542,17 @@ async function saveSpectrumRating() {
 
 function initializeSpectrum() {
 
-    if (!elements.spectrumSection) return;
+    if (
+        !elements.spectrumSection ||
+        !elements.spectrumChart ||
+        !elements.spectrumGrid ||
+        !elements.spectrumPoints ||
+        !elements.spectrumPreview ||
+        !elements.spectrumSave
+    ) {
+        console.warn("Spectrum elements are missing from the HTML.");
+        return;
+    }
 
     initializeSpectrumGrid();
 

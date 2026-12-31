@@ -2,27 +2,28 @@
 /* =========================================================
    THE MERIDIAN PROJECT
    MY MERIDIAN DASHBOARD
+   Personal Spectrum + Favourites Pyramid
    ========================================================= */
 
 (() => {
     "use strict";
 
     const supabase = window.meridianSupabase;
-
     const $ = id => document.getElementById(id);
 
     const loading = $("dashboardLoading");
     const errorPanel = $("dashboardError");
-    const errorMessage = $("dashboardErrorMessage");
     const content = $("dashboardContent");
 
     let currentUser = null;
     let libraryRows = [];
+    let spectrumRatings = [];
     let selectedFavouritePosition = null;
     let favouriteRecords = [];
+    let spectrumFilter = "all";
 
     /* ---------------------------------------------------------
-       DISPLAY HELPERS
+       HELPERS
     --------------------------------------------------------- */
 
     function setText(id, value) {
@@ -38,6 +39,44 @@
             '"': "&quot;",
             "'": "&#39;"
         })[char]);
+    }
+
+    function formatDate(value) {
+        if (!value) return "Unknown date";
+
+        const date = new Date(value);
+
+        return Number.isNaN(date.getTime())
+            ? "Unknown date"
+            : date.toLocaleDateString(undefined, {
+                day: "numeric",
+                month: "short",
+                year: "numeric"
+            });
+    }
+
+    function initials(name) {
+        return String(name || "Meridian Member")
+            .trim()
+            .split(/\s+/)
+            .slice(0, 2)
+            .map(part => part[0] || "")
+            .join("")
+            .toUpperCase() || "M";
+    }
+
+    function average(values) {
+        const valid = values.filter(Number.isFinite);
+
+        return valid.length
+            ? valid.reduce((sum, value) => sum + value, 0) / valid.length
+            : null;
+    }
+
+    function displayScore(value) {
+        return value === null || !Number.isFinite(value)
+            ? "—"
+            : value.toFixed(1);
     }
 
     function showLoading() {
@@ -93,42 +132,6 @@
         setText("dashboardErrorMessage", message);
     }
 
-    function formatDate(value) {
-        if (!value) return "Unknown date";
-
-        const date = new Date(value);
-
-        return Number.isNaN(date.getTime())
-            ? "Unknown date"
-            : date.toLocaleDateString(undefined, {
-                day: "numeric",
-                month: "short",
-                year: "numeric"
-            });
-    }
-
-    function initials(name) {
-        return String(name || "Meridian Member")
-            .trim()
-            .split(/\s+/)
-            .slice(0, 2)
-            .map(part => part[0] || "")
-            .join("")
-            .toUpperCase() || "M";
-    }
-
-    function average(values) {
-        const valid = values.filter(Number.isFinite);
-
-        return valid.length
-            ? valid.reduce((sum, value) => sum + value, 0) / valid.length
-            : null;
-    }
-
-    function displayScore(value) {
-        return value === null ? "—" : value.toFixed(1);
-    }
-
     /* ---------------------------------------------------------
        PROFILE
     --------------------------------------------------------- */
@@ -175,19 +178,26 @@
             `Welcome back, ${displayName}. Here's your Meridian.`
         );
 
-        if (data?.avatar_url) {
-            const avatar = $("profileAvatar");
-            const image = document.createElement("img");
+        const avatar = $("profileAvatar");
 
-            image.src = data.avatar_url;
-            image.alt = "";
-            image.referrerPolicy = "no-referrer";
+        if (avatar) {
+            avatar.replaceChildren();
 
-            avatar.replaceChildren(image);
+            if (data?.avatar_url) {
+                const image = document.createElement("img");
+                image.src = data.avatar_url;
+                image.alt = "";
+                image.referrerPolicy = "no-referrer";
+                avatar.appendChild(image);
+            }
         }
 
-        $("publicProfileLink").href =
-            `../profile/?username=${encodeURIComponent(username)}`;
+        const profileLink = $("publicProfileLink");
+
+        if (profileLink) {
+            profileLink.href =
+                `../profile/?username=${encodeURIComponent(username)}`;
+        }
     }
 
     /* ---------------------------------------------------------
@@ -260,6 +270,60 @@
     }
 
     /* ---------------------------------------------------------
+       PERSONAL SPECTRUM DATA
+    --------------------------------------------------------- */
+
+    async function loadSpectrum() {
+        const pageSize = 500;
+        const ratings = [];
+
+        for (let start = 0; ; start += pageSize) {
+            const { data, error } = await supabase
+                .from("media_spectrum_ratings")
+                .select("id, media_id, quality, enjoyment, created_at, updated_at")
+                .eq("user_id", currentUser.id)
+                .order("updated_at", { ascending: false })
+                .range(start, start + pageSize - 1);
+
+            if (error) {
+                throw new Error(`Could not load your Spectrum ratings: ${error.message}`);
+            }
+
+            ratings.push(...(data || []));
+
+            if (!data || data.length < pageSize) break;
+        }
+
+        if (!ratings.length) {
+            spectrumRatings = [];
+            return;
+        }
+
+        const mediaIds = [...new Set(ratings.map(row => row.media_id))];
+        const mediaMap = new Map();
+
+        for (let start = 0; start < mediaIds.length; start += pageSize) {
+            const batch = mediaIds.slice(start, start + pageSize);
+
+            const { data, error } = await supabase
+                .from("media")
+                .select("id, title, media_type, poster_url, release_date")
+                .in("id", batch);
+
+            if (error) {
+                throw new Error(`Could not load Spectrum media details: ${error.message}`);
+            }
+
+            (data || []).forEach(media => mediaMap.set(media.id, media));
+        }
+
+        spectrumRatings = ratings.map(rating => ({
+            ...rating,
+            media: mediaMap.get(rating.media_id) || null
+        })).filter(rating => rating.media);
+    }
+
+    /* ---------------------------------------------------------
        BASIC STATISTICS
     --------------------------------------------------------- */
 
@@ -278,19 +342,10 @@
         const countType = type =>
             completed.filter(row => row.media?.media_type === type).length;
 
-        const ratings = rows.filter(row =>
-            row.quality_rating !== null &&
-            row.quality_rating !== undefined ||
-            row.enjoyment_rating !== null &&
-            row.enjoyment_rating !== undefined ||
-            row.personal_rating !== null &&
-            row.personal_rating !== undefined
-        );
-
         setText("statFilms", countType("film"));
         setText("statSeries", countType("series"));
         setText("statGames", countType("game"));
-        setText("statRatings", ratings.length);
+        setText("statRatings", spectrumRatings.length);
         setText("statWatchlist", rows.filter(row => row.status === "planned").length);
         setText("statLibrary", rows.length);
     }
@@ -300,64 +355,55 @@
     --------------------------------------------------------- */
 
     async function renderDeepStatistics(rows) {
-        const rated = rows.filter(row =>
-            row.quality_rating !== null &&
-            row.quality_rating !== undefined &&
-            row.enjoyment_rating !== null &&
-            row.enjoyment_rating !== undefined
-        );
-
         const qualityAverage = average(
-            rated.map(row => Number(row.quality_rating))
+            spectrumRatings.map(row => Number(row.quality))
         );
 
         const enjoymentAverage = average(
-            rated.map(row => Number(row.enjoyment_rating))
+            spectrumRatings.map(row => Number(row.enjoyment))
         );
 
         const summary = $("ratingSummary");
 
         if (summary) {
-            summary.innerHTML = rated.length
+            summary.innerHTML = spectrumRatings.length
                 ? `
                     <div class="rating-average">
                         <span>Average quality</span>
-                        <strong>${displayScore(qualityAverage)}<small>/10</small></strong>
+                        <strong>${displayScore(qualityAverage)}<small>/100</small></strong>
                     </div>
                     <div class="rating-average">
                         <span>Average enjoyment</span>
-                        <strong>${displayScore(enjoymentAverage)}<small>/10</small></strong>
+                        <strong>${displayScore(enjoymentAverage)}<small>/100</small></strong>
                     </div>
-                    <p>${rated.length} titles rated on both scales.</p>
+                    <p>${spectrumRatings.length} titles rated on your personal Spectrum.</p>
                 `
-                : `<p>Rate titles on both scales to see your personal rating profile.</p>`;
+                : `<p>Your personal Spectrum will take shape as you rate titles.</p>`;
         }
 
-        renderRatingDistribution(rows);
+        renderRatingDistribution();
         renderMediaBreakdown(rows);
-        await renderGenres(rows);
+        await renderGenres();
         renderMonthlyActivity(rows);
     }
 
-    function renderRatingDistribution(rows) {
+    function renderRatingDistribution() {
         const container = $("ratingDistribution");
         if (!container) return;
 
-        const ratings = rows
-            .map(row => Number(row.quality_rating))
-            .filter(Number.isFinite);
+        const ratings = spectrumRatings.map(row => Number(row.quality));
 
         if (!ratings.length) {
-            container.textContent = "No quality ratings yet.";
+            container.textContent = "No Spectrum ratings yet.";
             return;
         }
 
         const ranges = [
-            { label: "0–2", min: 0, max: 2 },
-            { label: "2–4", min: 2, max: 4 },
-            { label: "4–6", min: 4, max: 6 },
-            { label: "6–8", min: 6, max: 8 },
-            { label: "8–10", min: 8, max: 10.1 }
+            { label: "0–20", min: 0, max: 20 },
+            { label: "20–40", min: 20, max: 40 },
+            { label: "40–60", min: 40, max: 60 },
+            { label: "60–80", min: 60, max: 80 },
+            { label: "80–100", min: 80, max: 101 }
         ];
 
         container.innerHTML = ranges.map(range => {
@@ -365,9 +411,7 @@
                 value >= range.min && value < range.max
             ).length;
 
-            const width = ratings.length
-                ? count / ratings.length * 100
-                : 0;
+            const width = count / ratings.length * 100;
 
             return `
                 <div class="distribution-row">
@@ -386,6 +430,7 @@
         if (!container) return;
 
         const completed = rows.filter(row => row.status === "completed");
+
         const types = [
             ["Films", "film"],
             ["Series", "series"],
@@ -406,19 +451,22 @@
         }).join("");
     }
 
-    async function renderGenres(rows) {
+    async function renderGenres() {
         const container = $("genreStatistics");
         if (!container) return;
 
-        const mediaIds = rows
-            .filter(row => row.quality_rating !== null ||
-                           row.enjoyment_rating !== null)
-            .map(row => row.media_id);
+        const mediaIds = [...new Set(
+            spectrumRatings.map(row => row.media_id)
+        )];
 
         if (!mediaIds.length) {
             container.textContent = "Rate some titles to reveal your genre preferences.";
             return;
         }
+
+        const ratingMap = new Map(
+            spectrumRatings.map(row => [row.media_id, row])
+        );
 
         const counts = new Map();
 
@@ -440,19 +488,22 @@
                 const name = item.genres?.name;
                 if (!name) return;
 
-                if (!counts.has(name)) counts.set(name, { count: 0, quality: [], enjoyment: [] });
+                if (!counts.has(name)) {
+                    counts.set(name, {
+                        count: 0,
+                        quality: [],
+                        enjoyment: []
+                    });
+                }
 
                 const entry = counts.get(name);
-                const row = rows.find(r => r.media_id === item.media_id);
+                const rating = ratingMap.get(item.media_id);
 
                 entry.count++;
 
-                if (row?.quality_rating !== null && row?.quality_rating !== undefined) {
-                    entry.quality.push(Number(row.quality_rating));
-                }
-
-                if (row?.enjoyment_rating !== null && row?.enjoyment_rating !== undefined) {
-                    entry.enjoyment.push(Number(row.enjoyment_rating));
+                if (rating) {
+                    entry.quality.push(Number(rating.quality));
+                    entry.enjoyment.push(Number(rating.enjoyment));
                 }
             });
         }
@@ -465,8 +516,7 @@
                 enjoyment: average(value.enjoyment)
             }))
             .sort((a, b) =>
-                (b.enjoyment ?? b.quality ?? 0) -
-                (a.enjoyment ?? a.quality ?? 0)
+                (b.enjoyment ?? 0) - (a.enjoyment ?? 0)
             )
             .slice(0, 5);
 
@@ -520,6 +570,196 @@
                 <span>${month.label}</span>
             </div>
         `).join("");
+    }
+
+    /* ---------------------------------------------------------
+       PERSONAL SPECTRUM GRAPH
+    --------------------------------------------------------- */
+
+    function renderPersonalSpectrum() {
+        const container = $("personalSpectrumChart");
+        if (!container) return;
+
+        const filtered = spectrumRatings.filter(row => {
+            if (spectrumFilter === "all") return true;
+            return row.media?.media_type === spectrumFilter;
+        });
+
+        if (!filtered.length) {
+            container.innerHTML = `
+                <div class="empty-state">
+                    ${spectrumRatings.length
+                        ? "No ratings found for this media type."
+                        : "Your personal Spectrum is empty. Rate a title to add your first point."}
+                </div>
+            `;
+
+            setText("spectrumPointDetails", "Select a point to inspect a rating.");
+            return;
+        }
+
+        const width = 600;
+        const height = 420;
+        const left = 62;
+        const right = 24;
+        const top = 24;
+        const bottom = 58;
+        const plotWidth = width - left - right;
+        const plotHeight = height - top - bottom;
+
+        const x = value => left + (value / 100) * plotWidth;
+        const y = value => top + (1 - value / 100) * plotHeight;
+
+        const ticks = [0, 20, 40, 60, 80, 100];
+
+        const grid = ticks.map(value => `
+            <line
+                x1="${left}" y1="${y(value)}"
+                x2="${width - right}" y2="${y(value)}"
+                stroke="rgba(255,255,255,.09)"
+                stroke-width="1"
+            />
+            <line
+                x1="${x(value)}" y1="${top}"
+                x2="${x(value)}" y2="${height - bottom}"
+                stroke="rgba(255,255,255,.07)"
+                stroke-width="1"
+            />
+            <text
+                x="${left - 12}" y="${y(value) + 4}"
+                text-anchor="end"
+                fill="#858b96"
+                font-size="11"
+            >${value}</text>
+            <text
+                x="${x(value)}" y="${height - bottom + 20}"
+                text-anchor="middle"
+                fill="#858b96"
+                font-size="11"
+            >${value}</text>
+        `).join("");
+
+        const points = filtered.map(row => {
+            const type = row.media?.media_type || "other";
+            const title = escapeHTML(row.media?.title || "Untitled");
+            const quality = Number(row.quality);
+            const enjoyment = Number(row.enjoyment);
+
+            return `
+                <circle
+                    class="spectrum-point"
+                    data-rating-id="${row.id}"
+                    cx="${x(quality)}"
+                    cy="${y(enjoyment)}"
+                    r="6"
+                    fill="#c5a46d"
+                    stroke="#11151c"
+                    stroke-width="2"
+                    tabindex="0"
+                    role="button"
+                    aria-label="${title}: quality ${quality}, enjoyment ${enjoyment}"
+                >
+                    <title>${title} · Quality ${quality} · Enjoyment ${enjoyment}</title>
+                </circle>
+            `;
+        }).join("");
+
+        container.innerHTML = `
+            <svg
+                class="personal-spectrum-svg"
+                viewBox="0 0 ${width} ${height}"
+                role="img"
+                aria-label="Personal Spectrum scatter plot. Quality horizontally, enjoyment vertically."
+            >
+                ${grid}
+
+                <line
+                    x1="${left}" y1="${top}"
+                    x2="${left}" y2="${height - bottom}"
+                    stroke="rgba(255,255,255,.35)"
+                />
+
+                <line
+                    x1="${left}" y1="${height - bottom}"
+                    x2="${width - right}" y2="${height - bottom}"
+                    stroke="rgba(255,255,255,.35)"
+                />
+
+                <text
+                    x="${left + plotWidth / 2}"
+                    y="${height - 8}"
+                    text-anchor="middle"
+                    fill="#c5a46d"
+                    font-size="12"
+                >QUALITY</text>
+
+                <text
+                    transform="translate(15 ${top + plotHeight / 2}) rotate(-90)"
+                    text-anchor="middle"
+                    fill="#c5a46d"
+                    font-size="12"
+                >ENJOYMENT</text>
+
+                ${points}
+            </svg>
+        `;
+
+        container.querySelectorAll(".spectrum-point").forEach(point => {
+            const selectPoint = () => {
+                const rating = filtered.find(
+                    row => String(row.id) === point.dataset.ratingId
+                );
+
+                if (!rating) return;
+
+                container.querySelectorAll(".spectrum-point").forEach(item => {
+                    item.classList.remove("selected");
+                    item.setAttribute("r", "6");
+                });
+
+                point.classList.add("selected");
+                point.setAttribute("r", "9");
+
+                const media = rating.media;
+
+                const details = $("spectrumPointDetails");
+
+                if (details) {
+                    details.innerHTML = `
+                        <strong>${escapeHTML(media.title)}</strong>
+                        <span>Quality: ${Number(rating.quality)}/100</span>
+                        <span>Enjoyment: ${Number(rating.enjoyment)}/100</span>
+                        <span>Last updated: ${formatDate(rating.updated_at)}</span>
+                    `;
+                }
+            };
+
+            point.addEventListener("click", selectPoint);
+
+            point.addEventListener("keydown", event => {
+                if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    selectPoint();
+                }
+            });
+        });
+
+        setText(
+            "spectrumPointCount",
+            `${filtered.length} ${filtered.length === 1 ? "title" : "titles"}`
+        );
+
+        setText("spectrumPointDetails", "Select a point to inspect a rating.");
+    }
+
+    function setupSpectrumFilters() {
+        const filter = $("spectrumFilter");
+        if (!filter) return;
+
+        filter.addEventListener("change", () => {
+            spectrumFilter = filter.value || "all";
+            renderPersonalSpectrum();
+        });
     }
 
     /* ---------------------------------------------------------
@@ -578,8 +818,8 @@
             .order("position");
 
         if (error) {
-            console.warn("Favourites unavailable:", error.message);
-            setText("pyramidNote", "Apply the favourites database migration to enable your pyramid.");
+            console.error("Favourites unavailable:", error);
+            setText("pyramidNote", `Could not load favourites: ${error.message}`);
             return;
         }
 
@@ -595,10 +835,12 @@
                 .in("id", mediaIds);
 
             if (mediaError) {
-                console.warn("Favourite media unavailable:", mediaError.message);
-            } else {
-                mediaMap = new Map((media || []).map(item => [item.id, item]));
+                console.error("Favourite media unavailable:", mediaError);
+                setText("pyramidNote", `Could not load favourite films: ${mediaError.message}`);
+                return;
             }
+
+            mediaMap = new Map((media || []).map(item => [item.id, item]));
         }
 
         document.querySelectorAll(".favourite-slot").forEach(slot => {
@@ -608,6 +850,8 @@
 
             slot.classList.remove("has-film");
             slot.style.backgroundImage = "";
+            slot.title = `Choose favourite #${position}`;
+
             slot.innerHTML = `
                 <span class="slot-number">${String(position).padStart(2, "0")}</span>
                 <span class="slot-plus">+</span>
@@ -617,6 +861,7 @@
             if (!film || film.media_type !== "film") return;
 
             slot.classList.add("has-film");
+
             slot.innerHTML = `
                 <span class="slot-number">${String(position).padStart(2, "0")}</span>
                 <span class="favourite-title">${escapeHTML(film.title)}</span>
@@ -625,6 +870,7 @@
 
             if (film.poster_url) {
                 const safeUrl = String(film.poster_url).replace(/["\\]/g, "");
+
                 slot.style.backgroundImage =
                     `linear-gradient(180deg,rgba(0,0,0,.05),rgba(0,0,0,.88)),url("${safeUrl}")`;
             }
@@ -645,9 +891,16 @@
             item => item.position === position
         );
 
-        $("favouriteModal").hidden = false;
-        $("favouriteSearch").value = "";
-        $("favouriteSearchResults").innerHTML =
+        const modal = $("favouriteModal");
+        const search = $("favouriteSearch");
+        const results = $("favouriteSearchResults");
+
+        if (!modal || !search || !results) return;
+
+        modal.hidden = false;
+        search.value = "";
+
+        results.innerHTML =
             `<p class="empty-state">Start typing to search the film catalogue.</p>`;
 
         setText(
@@ -662,20 +915,29 @@
                 : "Search the Meridian catalogue for a film."
         );
 
-        $("removeFavourite").hidden = !existing;
-        $("favouriteSearch").focus();
+        if ($("removeFavourite")) {
+            $("removeFavourite").hidden = !existing;
+        }
+
+        search.focus();
     }
 
     function closeFavouriteModal() {
-        $("favouriteModal").hidden = true;
+        const modal = $("favouriteModal");
+        if (modal) modal.hidden = true;
+
         selectedFavouritePosition = null;
     }
 
+    let favouriteSearchTimer = null;
+
     async function searchFavouriteFilms(query) {
         const results = $("favouriteSearchResults");
+        if (!results) return;
 
         if (query.trim().length < 2) {
-            results.innerHTML = `<p class="empty-state">Enter at least two characters.</p>`;
+            results.innerHTML =
+                `<p class="empty-state">Enter at least two characters.</p>`;
             return;
         }
 
@@ -691,12 +953,14 @@
             .limit(15);
 
         if (error) {
-            results.innerHTML = `<p class="empty-state">Search failed: ${escapeHTML(error.message)}</p>`;
+            results.innerHTML =
+                `<p class="empty-state">Search failed: ${escapeHTML(error.message)}</p>`;
             return;
         }
 
         if (!data?.length) {
-            results.innerHTML = `<p class="empty-state">No matching imported films found. Add the film to Meridian first.</p>`;
+            results.innerHTML =
+                `<p class="empty-state">No matching imported films found. Add the film to Meridian first.</p>`;
             return;
         }
 
@@ -720,18 +984,29 @@
         if (!position || !currentUser) return;
 
         const results = $("favouriteSearchResults");
-        results.innerHTML = `<p class="empty-state">Saving your favourite...</p>`;
+        if (!results) return;
 
-        // Remove the same film from any other position first.
-        const { error: removeError } = await supabase
-            .from("user_favourite_media")
-            .delete()
-            .eq("user_id", currentUser.id)
-            .eq("media_id", mediaId);
+        results.innerHTML =
+            `<p class="empty-state">Saving your favourite...</p>`;
 
-        if (removeError) {
-            results.innerHTML = `<p class="empty-state">Could not update favourite: ${escapeHTML(removeError.message)}</p>`;
-            return;
+        const previousRecord = favouriteRecords.find(
+            item => item.media_id === mediaId
+        );
+
+        // A film may only occupy one position per user.
+        // Remove its previous position before assigning the new one.
+        if (previousRecord && previousRecord.position !== position) {
+            const { error: removeError } = await supabase
+                .from("user_favourite_media")
+                .delete()
+                .eq("user_id", currentUser.id)
+                .eq("media_id", mediaId);
+
+            if (removeError) {
+                results.innerHTML =
+                    `<p class="empty-state">Could not move favourite: ${escapeHTML(removeError.message)}</p>`;
+                return;
+            }
         }
 
         const { error } = await supabase
@@ -745,7 +1020,21 @@
             });
 
         if (error) {
-            results.innerHTML = `<p class="empty-state">Could not save favourite: ${escapeHTML(error.message)}</p>`;
+            // Restore the film's previous position if the replacement failed.
+            if (previousRecord && previousRecord.position !== position) {
+                await supabase
+                    .from("user_favourite_media")
+                    .upsert({
+                        user_id: currentUser.id,
+                        media_id: mediaId,
+                        position: previousRecord.position
+                    }, {
+                        onConflict: "user_id,position"
+                    });
+            }
+
+            results.innerHTML =
+                `<p class="empty-state">Could not save favourite: ${escapeHTML(error.message)}</p>`;
             return;
         }
 
@@ -773,90 +1062,139 @@
     }
 
     /* ---------------------------------------------------------
-       RATING WORKBENCH
+       SPECTRUM RATING WORKBENCH
     --------------------------------------------------------- */
 
     function setupRatingControls(rows) {
         const select = $("ratingMediaSelect");
         const quality = $("qualityRating");
         const enjoyment = $("enjoymentRating");
+        const saveButton = $("saveRating");
 
-        if (!select || !quality || !enjoyment) return;
+        if (!select || !quality || !enjoyment || !saveButton) return;
 
         const eligible = rows.filter(row => row.media);
 
         select.innerHTML = `
             <option value="">Select a title...</option>
             ${eligible.map(row => `
-                <option value="${row.id}">
+                <option value="${row.media_id}">
                     ${escapeHTML(row.media.title)}
                 </option>
             `).join("")}
         `;
 
-        function updatePreview() {
-            setText("qualityRatingValue", `${Number(quality.value).toFixed(1)} / 10`);
-            setText("enjoymentRatingValue", `${Number(enjoyment.value).toFixed(1)} / 10`);
+        quality.min = 0;
+        quality.max = 100;
+        quality.step = 1;
 
+        enjoyment.min = 0;
+        enjoyment.max = 100;
+        enjoyment.step = 1;
+
+        quality.value = 50;
+        enjoyment.value = 50;
+
+        function updatePreview() {
             const q = Number(quality.value);
             const e = Number(enjoyment.value);
 
+            setText("qualityRatingValue", `${q} / 100`);
+            setText("enjoymentRatingValue", `${e} / 100`);
+
             let description;
 
-            if (q >= 7 && e >= 7) description = "A great experience, and genuinely enjoyable.";
-            else if (q >= 7 && e < 7) description = "Well made, but it didn't quite entertain you.";
-            else if (q < 7 && e >= 7) description = "Not necessarily brilliant, but you had fun.";
-            else description = "Neither the quality nor the experience impressed you.";
+            if (q >= 70 && e >= 70) {
+                description = "High quality and highly enjoyable.";
+            } else if (q >= 70 && e < 70) {
+                description = "Strong quality, but less enjoyable for you.";
+            } else if (q < 70 && e >= 70) {
+                description = "An enjoyable experience despite its flaws.";
+            } else {
+                description = "Neither quality nor enjoyment scored particularly highly.";
+            }
 
             setText("ratingPreview", description);
         }
 
-        quality.addEventListener("input", updatePreview);
-        enjoyment.addEventListener("input", updatePreview);
+        function loadSelectedRating() {
+            const mediaId = Number(select.value);
 
-        select.addEventListener("change", () => {
-            const row = eligible.find(item => String(item.id) === select.value);
+            const rating = spectrumRatings.find(
+                item => item.media_id === mediaId
+            );
 
-            $("saveRating").disabled = !row;
-            $("ratingSaveMessage").textContent = "";
+            quality.value = rating?.quality ?? 50;
+            enjoyment.value = rating?.enjoyment ?? 50;
 
-            quality.value = row?.quality_rating ?? 5;
-            enjoyment.value = row?.enjoyment_rating ?? 5;
+            saveButton.disabled = !mediaId;
+            setText("ratingSaveMessage", "");
 
             updatePreview();
-        });
+        }
 
-        $("saveRating").addEventListener("click", async () => {
-            const row = eligible.find(item => String(item.id) === select.value);
-            if (!row) return;
+        quality.addEventListener("input", updatePreview);
+        enjoyment.addEventListener("input", updatePreview);
+        select.addEventListener("change", loadSelectedRating);
 
-            $("saveRating").disabled = true;
-            setText("ratingSaveMessage", "Saving rating...");
+        saveButton.addEventListener("click", async () => {
+            const mediaId = Number(select.value);
+            if (!mediaId) return;
 
-            const { error } = await supabase
-                .from("user_media")
-                .update({
-                    quality_rating: Number(quality.value),
-                    enjoyment_rating: Number(enjoyment.value),
-                    updated_at: new Date().toISOString()
+            saveButton.disabled = true;
+            setText("ratingSaveMessage", "Saving Spectrum rating...");
+
+            const now = new Date().toISOString();
+
+            const { data, error } = await supabase
+                .from("media_spectrum_ratings")
+                .upsert({
+                    user_id: currentUser.id,
+                    media_id: mediaId,
+                    quality: Number(quality.value),
+                    enjoyment: Number(enjoyment.value),
+                    updated_at: now
+                }, {
+                    onConflict: "user_id,media_id"
                 })
-                .eq("id", row.id)
-                .eq("user_id", currentUser.id);
+                .select("id, media_id, quality, enjoyment, created_at, updated_at")
+                .single();
 
             if (error) {
                 setText("ratingSaveMessage", `Could not save: ${error.message}`);
-                $("saveRating").disabled = false;
+                saveButton.disabled = false;
                 return;
             }
 
-            row.quality_rating = Number(quality.value);
-            row.enjoyment_rating = Number(enjoyment.value);
+            const libraryRow = eligible.find(
+                row => row.media_id === mediaId
+            );
 
-            setText("ratingSaveMessage", "Rating saved successfully.");
-            $("saveRating").disabled = false;
+            const media = libraryRow?.media ||
+                spectrumRatings.find(row => row.media_id === mediaId)?.media;
 
-            renderDeepStatistics(libraryRows);
+            const updatedRating = {
+                ...data,
+                media
+            };
+
+            const existingIndex = spectrumRatings.findIndex(
+                row => row.media_id === mediaId
+            );
+
+            if (existingIndex >= 0) {
+                spectrumRatings[existingIndex] = updatedRating;
+            } else {
+                spectrumRatings.push(updatedRating);
+            }
+
+            setText("ratingSaveMessage", "Spectrum rating saved successfully.");
+
+            saveButton.disabled = false;
+
             renderStatistics(libraryRows, true);
+            await renderDeepStatistics(libraryRows);
+            renderPersonalSpectrum();
         });
 
         updatePreview();
@@ -873,25 +1211,47 @@
             });
         });
 
-        $("favouriteSearch").addEventListener("input", event => {
-            searchFavouriteFilms(event.target.value);
-        });
+        const search = $("favouriteSearch");
 
-        $("favouriteSearchResults").addEventListener("click", event => {
-            const button = event.target.closest("[data-film-id]");
-            if (!button) return;
+        if (search) {
+            search.addEventListener("input", event => {
+                clearTimeout(favouriteSearchTimer);
 
-            saveFavourite(Number(button.dataset.filmId));
-        });
+                const query = event.target.value;
+
+                favouriteSearchTimer = setTimeout(() => {
+                    searchFavouriteFilms(query);
+                }, 250);
+            });
+        }
+
+        const results = $("favouriteSearchResults");
+
+        if (results) {
+            results.addEventListener("click", event => {
+                const button = event.target.closest("[data-film-id]");
+                if (!button) return;
+
+                saveFavourite(Number(button.dataset.filmId));
+            });
+        }
 
         document.querySelectorAll("[data-close-favourites]").forEach(element => {
             element.addEventListener("click", closeFavouriteModal);
         });
 
-        $("removeFavourite").addEventListener("click", removeFavourite);
+        const removeButton = $("removeFavourite");
+
+        if (removeButton) {
+            removeButton.addEventListener("click", removeFavourite);
+        }
 
         document.addEventListener("keydown", event => {
-            if (event.key === "Escape" && !$("favouriteModal").hidden) {
+            if (
+                event.key === "Escape" &&
+                $("favouriteModal") &&
+                !$("favouriteModal").hidden
+            ) {
                 closeFavouriteModal();
             }
         });
@@ -905,7 +1265,9 @@
         showLoading();
 
         if (!supabase) {
-            showError("Supabase could not be found. Check that supabase.js loads before dashboard.js.");
+            showError(
+                "Supabase could not be found. Check that supabase.js loads before dashboard.js."
+            );
             return;
         }
 
@@ -913,7 +1275,9 @@
             const { data, error } = await supabase.auth.getSession();
 
             if (error) {
-                throw new Error("We couldn't verify your session. Please sign in again.");
+                throw new Error(
+                    "We couldn't verify your session. Please sign in again."
+                );
             }
 
             if (!data.session?.user) {
@@ -928,12 +1292,14 @@
             const library = await loadLibrary(currentUser);
             libraryRows = library.rows;
 
-            renderStatistics(library.rows, library.available);
-            renderActivity(library.rows, library.available);
+            await loadSpectrum();
+
+            renderStatistics(libraryRows, library.available);
+            renderActivity(libraryRows, library.available);
 
             if (library.available) {
-                setupRatingControls(library.rows);
-                await renderDeepStatistics(library.rows);
+                setupRatingControls(libraryRows);
+                await renderDeepStatistics(libraryRows);
             } else {
                 setText("ratingSummary", "Your library is not available yet.");
                 setText("genreStatistics", "Your library is not available yet.");
@@ -942,6 +1308,9 @@
                 setText("mediaBreakdown", "Your library is not available yet.");
             }
 
+            renderPersonalSpectrum();
+            setupSpectrumFilters();
+
             await loadFavourites();
             setupFavouriteEvents();
 
@@ -949,7 +1318,10 @@
 
         } catch (error) {
             console.error("My Meridian dashboard error:", error);
-            showError(error.message || "Something went wrong while loading your dashboard.");
+            showError(
+                error.message ||
+                "Something went wrong while loading your dashboard."
+            );
         }
     }
 

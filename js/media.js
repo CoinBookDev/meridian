@@ -92,14 +92,7 @@ const missingElements = Object.entries(elements)
     .filter(([key, element]) => element === null)
     .map(([key]) => key);
 
-if (missingElements.length > 0) {
-    console.error(
-        "MERIDIAN: Missing HTML elements:",
-        missingElements
-    );
-} else {
-    console.log("MERIDIAN: All mapped HTML elements found.");
-}
+console.log("MERIDIAN: Missing HTML elements:", missingElements);
    
     /* =====================================
        UTILITIES

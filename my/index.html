@@ -1,0 +1,270 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0B0D10">
+
+    <title>My Meridian — The Meridian Project</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+</head>
+
+<body class="dashboard-page">
+
+<header class="navbar">
+    <a class="brand" href="../">
+        <span class="brand-mark">M</span>
+        <span class="brand-name">MERIDIAN</span>
+    </a>
+
+    <nav class="nav-links">
+        <a href="../">Home</a>
+        <a href="../collection/">Collection</a>
+        <a href="../explore/">Explore</a>
+        <a href="../network/">Network</a>
+    </nav>
+
+    <div class="nav-actions">
+        <a href="./" class="account-button active">My Meridian</a>
+    </div>
+</header>
+
+<main class="my-dashboard">
+
+    <!-- LOADING -->
+    <div id="dashboardLoading" class="dashboard-loading">
+        <span class="loading-mark">M</span>
+        <p>Opening your Meridian...</p>
+    </div>
+
+    <!-- ERROR -->
+    <section id="dashboardError" class="dashboard-error" hidden>
+        <span class="section-kicker">ACCOUNT</span>
+        <h1>We couldn't open your dashboard.</h1>
+        <p id="dashboardErrorMessage"></p>
+        <a href="../auth/login/" class="button-primary">Return to sign in</a>
+    </section>
+
+    <!-- DASHBOARD -->
+    <div id="dashboardContent" hidden>
+
+        <!-- WELCOME -->
+        <section class="dashboard-welcome">
+            <div>
+                <span class="section-kicker">YOUR SPACE</span>
+                <h1>My Meridian<span class="red-period">.</span></h1>
+                <p id="welcomeMessage">
+                    Your collection. Your discoveries. Your Meridian.
+                </p>
+            </div>
+
+            <a href="../settings/" class="dashboard-settings-link">
+                Account settings ↗
+            </a>
+        </section>
+
+        <!-- PROFILE -->
+        <section class="profile-strip">
+
+            <div class="profile-identity">
+                <div class="profile-avatar" id="profileAvatar">
+                    <span id="avatarInitials">M</span>
+                </div>
+
+                <div class="profile-copy">
+                    <h2 id="profileDisplayName">Meridian Member</h2>
+                    <p id="profileUsername">@member</p>
+                    <span id="memberSince" class="member-since">
+                        Member since —
+                    </span>
+                </div>
+            </div>
+
+            <a id="publicProfileLink" class="text-link" href="../profile/">
+                View public profile ↗
+            </a>
+
+        </section>
+
+        <!-- FAVOURITES -->
+        <section class="dashboard-section">
+
+            <div class="section-heading">
+                <div>
+                    <span class="section-kicker">YOUR ALL-TIME FAVOURITES</span>
+                    <h2>The favourites pyramid</h2>
+                    <p>Six films. Three levels. Your personal hall of fame.</p>
+                </div>
+
+                <a href="../collection/" class="text-link">
+                    Explore films ↗
+                </a>
+            </div>
+
+            <div class="favourites-pyramid">
+
+                <button class="favourite-slot favourite-one" data-position="1">
+                    <span class="slot-number">01</span>
+                    <span class="slot-plus">+</span>
+                    <span class="slot-label">NUMBER ONE</span>
+                </button>
+
+                <div class="pyramid-row pyramid-row-two">
+
+                    <button class="favourite-slot" data-position="2">
+                        <span class="slot-number">02</span>
+                        <span class="slot-plus">+</span>
+                        <span class="slot-label">FAVOURITE</span>
+                    </button>
+
+                    <button class="favourite-slot" data-position="3">
+                        <span class="slot-number">03</span>
+                        <span class="slot-plus">+</span>
+                        <span class="slot-label">FAVOURITE</span>
+                    </button>
+
+                </div>
+
+                <div class="pyramid-row pyramid-row-three">
+
+                    <button class="favourite-slot" data-position="4">
+                        <span class="slot-number">04</span>
+                        <span class="slot-plus">+</span>
+                        <span class="slot-label">FAVOURITE</span>
+                    </button>
+
+                    <button class="favourite-slot" data-position="5">
+                        <span class="slot-number">05</span>
+                        <span class="slot-plus">+</span>
+                        <span class="slot-label">FAVOURITE</span>
+                    </button>
+
+                    <button class="favourite-slot" data-position="6">
+                        <span class="slot-number">06</span>
+                        <span class="slot-plus">+</span>
+                        <span class="slot-label">FAVOURITE</span>
+                    </button>
+
+                </div>
+
+            </div>
+
+            <p class="pyramid-note" id="pyramidNote">
+                Your favourites will appear here once you start adding them.
+            </p>
+
+        </section>
+
+        <!-- STATISTICS -->
+        <section class="dashboard-section">
+
+            <div class="section-heading">
+                <div>
+                    <span class="section-kicker">THE NUMBERS</span>
+                    <h2>Your Meridian at a glance</h2>
+                </div>
+
+                <a href="../collection/" class="text-link">
+                    Discover more ↗
+                </a>
+            </div>
+
+            <div class="stats-grid">
+
+                <article class="stat-card stat-featured">
+                    <span class="stat-label">FILMS WATCHED</span>
+                    <strong id="statFilms">—</strong>
+                    <span class="stat-foot">Completed films</span>
+                </article>
+
+                <article class="stat-card">
+                    <span class="stat-label">SERIES COMPLETED</span>
+                    <strong id="statSeries">—</strong>
+                    <span class="stat-foot">Finished series</span>
+                </article>
+
+                <article class="stat-card">
+                    <span class="stat-label">GAMES COMPLETED</span>
+                    <strong id="statGames">—</strong>
+                    <span class="stat-foot">Completed games</span>
+                </article>
+
+                <article class="stat-card">
+                    <span class="stat-label">RATINGS GIVEN</span>
+                    <strong id="statRatings">—</strong>
+                    <span class="stat-foot">Your personal ratings</span>
+                </article>
+
+                <article class="stat-card">
+                    <span class="stat-label">ON YOUR WATCHLIST</span>
+                    <strong id="statWatchlist">—</strong>
+                    <span class="stat-foot">Saved for later</span>
+                </article>
+
+                <article class="stat-card">
+                    <span class="stat-label">IN YOUR LIBRARY</span>
+                    <strong id="statLibrary">—</strong>
+                    <span class="stat-foot">Tracked titles</span>
+                </article>
+
+            </div>
+        </section>
+
+        <!-- ACTIVITY AND LIBRARY -->
+        <section class="dashboard-section lower-dashboard">
+
+            <div class="activity-panel">
+                <div class="section-heading compact-heading">
+                    <div>
+                        <span class="section-kicker">WHAT YOU'VE BEEN UP TO</span>
+                        <h2>Recent activity</h2>
+                    </div>
+                </div>
+
+                <div id="recentActivity" class="activity-list">
+                    <div class="empty-state">
+                        Your recent activity will appear here.
+                    </div>
+                </div>
+            </div>
+
+            <aside class="library-panel">
+                <span class="section-kicker">PICK UP WHERE YOU LEFT OFF</span>
+
+                <h2>Your library</h2>
+
+                <p>
+                    Keep track of the films, series and games you've discovered.
+                </p>
+
+                <div class="library-links">
+                    <a href="../collection/">Browse collection <span>↗</span></a>
+                    <a href="../collection/?filter=film">Films <span>↗</span></a>
+                    <a href="../collection/?filter=series">Series <span>↗</span></a>
+                    <a href="../collection/?filter=game">Games <span>↗</span></a>
+                </div>
+            </aside>
+
+        </section>
+
+    </div>
+</main>
+
+<footer class="dashboard-footer">
+    <span>THE MERIDIAN PROJECT</span>
+    <span>Discover. Explore. Connect.</span>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/supabase.js"></script>
+<script src="../js/dashboard.js"></script>
+
+</body>
+</html>
